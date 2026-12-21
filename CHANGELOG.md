@@ -4,7 +4,7 @@ All notable changes to SynLibris. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
-## [1.0.0] - not released yet
+## [1.0.0] - 2026-12-22
 
 First public release.
 
