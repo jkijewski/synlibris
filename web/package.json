@@ -18,11 +18,11 @@
     "axe-core": "4.14.1",
     "bootstrap": "5.3.9",
     "jsdom": "31.3.0",
-    "playwright-core": "1.66.0",
-    "svelte": "5.61.0",
-    "svelte-check": "4.8.0",
-    "typescript": "6.0.3",
-    "vite": "8.4.3",
+    "playwright-core": "1.66.1",
+    "svelte": "5.61.1",
+    "svelte-check": "4.8.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
     "vitest": "5.1.2"
   }
 }
