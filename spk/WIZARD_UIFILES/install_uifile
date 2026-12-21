@@ -1,0 +1,17 @@
+[{
+  "step_title": "SynLibris owner account",
+  "items": [{
+    "type": "textfield",
+    "desc": "The owner manages SynLibris in the browser. Family members use the phone app and need no password here. Reinstalling, or restoring a synlibris shared folder from Hyper Backup? Leave these fields empty: the library's owner and password are kept.",
+    "subitems": [
+      { "key": "wizard_owner_name", "desc": "Owner name", "defaultValue": "", "validator": { "allowBlank": true, "maxLength": 80 } }
+    ]
+  }, {
+    "type": "password",
+    "desc": "Password (at least 8 characters). A DSM administrator can reset it later (see the README in the synlibris shared folder).",
+    "subitems": [
+      { "key": "wizard_owner_password", "desc": "Password", "validator": { "allowBlank": true, "minLength": 8 } },
+      { "key": "wizard_owner_password2", "desc": "Repeat password", "validator": { "allowBlank": true, "minLength": 8 } }
+    ]
+  }]
+}]

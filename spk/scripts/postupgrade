@@ -1,0 +1,4 @@
+#!/bin/sh
+. "$(dirname "$0")/common"
+cp -f "${SYNOPKG_PKGDEST}/share/README-shared-folder.txt" "$DATA/README.txt" 2>/dev/null
+exit 0

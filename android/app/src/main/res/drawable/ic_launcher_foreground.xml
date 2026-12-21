@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SynLibris launcher icon: a smiling book in reading glasses sitting on a 2-bay NAS. Source art: spk/icon.svg (256 units), placed in the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="22.000" android:translateY="21.250" android:scaleX="0.25" android:scaleY="0.25">
+        <path
+            android:pathData="M56,138 H200 A16,16 0 0 1 216,154 V226 A16,16 0 0 1 200,242 H56 A16,16 0 0 1 40,226 V154 A16,16 0 0 1 56,138 Z"
+            android:fillColor="#23272E" />
+        <path
+            android:pathData="M47,138 H209 A7,7 0 0 1 209,152 H47 A7,7 0 0 1 47,138 Z"
+            android:fillColor="#3A404A" />
+        <path
+            android:pathData="M63,156 H117 A7,7 0 0 1 124,163 V223 A7,7 0 0 1 117,230 H63 A7,7 0 0 1 56,223 V163 A7,7 0 0 1 63,156 Z"
+            android:fillColor="#353B45" />
+        <path
+            android:pathData="M139,156 H193 A7,7 0 0 1 200,163 V223 A7,7 0 0 1 193,230 H139 A7,7 0 0 1 132,223 V163 A7,7 0 0 1 139,156 Z"
+            android:fillColor="#353B45" />
+        <path
+            android:pathData="M68.5,166 H111.5 A2.5,2.5 0 0 1 111.5,171 H68.5 A2.5,2.5 0 0 1 68.5,166 Z M68.5,176 H111.5 A2.5,2.5 0 0 1 111.5,181 H68.5 A2.5,2.5 0 0 1 68.5,176 Z M144.5,166 H187.5 A2.5,2.5 0 0 1 187.5,171 H144.5 A2.5,2.5 0 0 1 144.5,166 Z M144.5,176 H187.5 A2.5,2.5 0 0 1 187.5,181 H144.5 A2.5,2.5 0 0 1 144.5,176 Z"
+            android:fillColor="#4B525E" />
+        <path
+            android:pathData="M107,218 A5,5 0 1 0 117,218 A5,5 0 1 0 107,218 Z M183,218 A5,5 0 1 0 193,218 A5,5 0 1 0 183,218 Z"
+            android:fillColor="#3DDC84" />
+        <path
+            android:pathData="M150,20 L164,20 L164,52 L157,46 L150,52 Z"
+            android:fillColor="#F2C14E" />
+        <path
+            android:pathData="M92,28 H180 A8,8 0 0 1 188,36 V132 A8,8 0 0 1 180,140 H92 A8,8 0 0 1 84,132 V36 A8,8 0 0 1 92,28 Z"
+            android:fillColor="#FFF3D6"
+            android:strokeColor="#E2CFA6"
+            android:strokeWidth="2" />
+        <path
+            android:pathData="M81,24 H169 A9,9 0 0 1 178,33 V131 A9,9 0 0 1 169,140 H81 A9,9 0 0 1 72,131 V33 A9,9 0 0 1 81,24 Z"
+            android:fillColor="#2FA36B" />
+        <path
+            android:pathData="M79,24 H88 V140 H79 A7,7 0 0 1 72,133 V31 A7,7 0 0 1 79,24 Z"
+            android:fillColor="#22804F" />
+        <path
+            android:pathData="M150,24 H164 V34 H150 Z"
+            android:fillColor="#F2C14E" />
+        <path
+            android:pathData="M103,74 A9,10.35 0 1 0 121,74 A9,10.35 0 1 0 103,74 Z M141,74 A9,10.35 0 1 0 159,74 A9,10.35 0 1 0 141,74 Z"
+            android:fillColor="#FFFFFF" />
+        <path
+            android:pathData="M108.05,76 A4.95,4.95 0 1 0 117.95,76 A4.95,4.95 0 1 0 108.05,76 Z M146.05,76 A4.95,4.95 0 1 0 155.95,76 A4.95,4.95 0 1 0 146.05,76 Z"
+            android:fillColor="#1B1B1B" />
+        <path
+            android:pathData="M113.4,73 A1.6,1.6 0 1 0 116.6,73 A1.6,1.6 0 1 0 113.4,73 Z M151.4,73 A1.6,1.6 0 1 0 154.6,73 A1.6,1.6 0 1 0 151.4,73 Z"
+            android:fillColor="#FFFFFF" />
+        <path
+            android:pathData="M95,76 A17,17 0 1 0 129,76 A17,17 0 1 0 95,76 Z M133,76 A17,17 0 1 0 167,76 A17,17 0 1 0 133,76 Z M129,74 Q131,70 133,74"
+            android:strokeColor="#1B1B1B"
+            android:strokeWidth="5" />
+        <path
+            android:pathData="M106,108 Q131,128 156,106"
+            android:strokeColor="#0F3D24"
+            android:strokeWidth="6"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M71,140 A11,8 0 1 0 93,140 A11,8 0 1 0 71,140 Z M161,140 A11,8 0 1 0 183,140 A11,8 0 1 0 161,140 Z"
+            android:fillColor="#FFF3D6"
+            android:strokeColor="#22804F"
+            android:strokeWidth="3" />
+    </group>
+</vector>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- synthetic: shaped like a BnF SRU dublincore answer for a DVD found by EAN -->
+<srw:searchRetrieveResponse xmlns:srw="http://www.loc.gov/zing/srw/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/">
+<srw:numberOfRecords>1</srw:numberOfRecords>
+<srw:records><srw:record><srw:recordIdentifier>ark:/12148/cb000000001</srw:recordIdentifier><srw:recordData>
+<oai_dc:dc>
+<dc:title>Matrix [Images animées] / Lana Wachowski, Lilly Wachowski, réal.</dc:title>
+<dc:publisher>Warner Home Video</dc:publisher>
+<dc:date>2003</dc:date>
+<dc:format>1 DVD vidéo (2 h 16 min)</dc:format>
+<dc:type>image animée</dc:type>
+<dc:language>eng</dc:language>
+<dc:identifier>https://catalogue.bnf.fr/ark:/12148/cb000000001</dc:identifier>
+<dc:identifier>EAN 3333297205719</dc:identifier>
+</oai_dc:dc>
+</srw:recordData></srw:record></srw:records>
+</srw:searchRetrieveResponse>

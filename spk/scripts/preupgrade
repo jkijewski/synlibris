@@ -1,0 +1,7 @@
+#!/bin/sh
+# Snapshot of the database before the new version migrates it (NFR-090).
+. "$(dirname "$0")/common"
+if [ -f "$DATA/synlibris.db" ]; then
+	"$BIN" backup --reason preupgrade >> "$LOG" 2>&1 || fail "Could not back up the database before the upgrade. See $LOG."
+fi
+exit 0

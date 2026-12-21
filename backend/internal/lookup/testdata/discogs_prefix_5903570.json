@@ -1,0 +1,176 @@
+{
+ "results": [
+  {
+   "id": 38751597,
+   "title": "Katy Perry - Katy Perry The Movie: Part Of Me",
+   "year": "2013",
+   "country": "Poland",
+   "format": [
+    "DVD",
+    "DVD-Video",
+    "Multichannel",
+    "PAL",
+    "Copy Protected"
+   ],
+   "label": [
+    "Paramount Pictures",
+    "Insurge",
+    "MTV Films",
+    "Imagine Entertainment",
+    "Imperial CinePix",
+    "Paramount Pictures",
+    "Imperial CinePix Sp. z o.o."
+   ],
+   "catno": "PAR 134221",
+   "barcode": [
+    "5 903570 152481",
+    "5903570152481"
+   ],
+   "type": "release"
+  },
+  {
+   "id": 4797395,
+   "title": "Jon B - Lately",
+   "year": "2005",
+   "country": "UK",
+   "format": [
+    "CD",
+    "Single",
+    "Enhanced"
+   ],
+   "label": [
+    "Sanctuary Urban"
+   ],
+   "catno": "SANXD357",
+   "barcode": [
+    "5050159035700"
+   ],
+   "type": "release"
+  },
+  {
+   "id": 13382047,
+   "title": "Michael Jackson - This Is It",
+   "year": "2010",
+   "country": "Poland",
+   "format": [
+    "Blu-ray"
+   ],
+   "label": [
+    "Sony Pictures"
+   ],
+   "catno": "SPE 69320BD",
+   "barcode": [
+    "5 903570 065392 00000"
+   ],
+   "type": "release"
+  },
+  {
+   "id": 37978227,
+   "title": "Hannah Montana, Miley Cyrus - Best Of Both Worlds Concert",
+   "year": "2008",
+   "country": "Poland",
+   "format": [
+    "DVD"
+   ],
+   "label": [
+    "Walt Disney Records"
+   ],
+   "catno": "WHV A6325D",
+   "barcode": [
+    "5903570135255",
+    "590357013525500000"
+   ],
+   "type": "release"
+  },
+  {
+   "id": 6897195,
+   "title": "Michael Jackson - This Is It",
+   "year": "2010",
+   "country": "Poland",
+   "format": [
+    "DVD",
+    "DVD-Video",
+    "Multichannel",
+    "PAL",
+    "Copy Protected"
+   ],
+   "label": [
+    "Sony Pictures Home Entertainment",
+    "Sony Pictures Home Entertainment",
+    "Sony Pictures Home Entertainment",
+    "The Michael Jackson Company, LLC."
+   ],
+   "catno": "9788374776264",
+   "barcode": [
+    "9788374776264",
+    "5903570140723 "
+   ],
+   "type": "release"
+  },
+  {
+   "id": 13982255,
+   "title": "Queen - Bohemian Rhapsody (The Original Soundtrack)",
+   "year": "2019",
+   "country": "Poland",
+   "format": [
+    "CD",
+    "Compilation",
+    "DVD",
+    "All Media"
+   ],
+   "label": [
+    "Virgin EMI Records",
+    "Virgin EMI Records",
+    "Virgin EMI Records",
+    "Queen Productions Ltd.",
+    "Universal International Music B.V.",
+    "Queen Productions Ltd.",
+    "Twentieth Century Fox Film Corporation",
+    "Universal International Music B.V.",
+    "Queen Music Ltd.",
+    "EMI Music Publishing Ltd.",
+    "TCF Music Publishing, Inc.",
+    "Tintoretto Music",
+    "Gateway Mastering"
+   ],
+   "catno": "0602577049453_86",
+   "barcode": [
+    "6 02577 04945 3",
+    "602577049453",
+    "4 x Universal logo",
+    "E92108 0602577049453",
+    "IFPI LD02",
+    "IFPI 5J83",
+    "BIEM/SDRM",
+    "LC 01846",
+    "5 903570 161759 0"
+   ],
+   "type": "release"
+  },
+  {
+   "id": 30159728,
+   "title": "The Beatles - Yellow Submarine",
+   "year": "1999",
+   "country": "Poland",
+   "format": [
+    "DVD",
+    "DVD-Video",
+    "PAL"
+   ],
+   "label": [
+    "Metro-Goldwyn-Mayer",
+    "Nimbus",
+    "Nimbus"
+   ],
+   "catno": "57508 ZR",
+   "barcode": [
+    "5 903570 10101281",
+    "VFC 12105",
+    "DVD00401 57508/L0 02 [Nimbus logo]",
+    "DVD00402 57508/L1 02 [Nimbus logo]",
+    "IFPI L129"
+   ],
+   "type": "release"
+  }
+ ]
+}

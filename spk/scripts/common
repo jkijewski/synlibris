@@ -1,0 +1,14 @@
+# Shared settings for the package scripts (sourced, not run).
+PKG=synlibris
+BIN="${SYNOPKG_PKGDEST:-/var/packages/$PKG/target}/bin/synlibrisd"
+VAR="${SYNOPKG_PKGVAR:-/var/packages/$PKG/var}"
+DATA="${SYNLIBRIS_DATA:-/var/packages/$PKG/shares/$PKG}"
+PIDFILE="$VAR/synlibrisd.pid"
+LOG="$VAR/synlibrisd.log"
+export SYNLIBRIS_DATA="$DATA" SYNLIBRIS_VAR="$VAR"
+
+fail() {
+	# Package Center shows this text to the user.
+	echo "$1" > "${SYNOPKG_TEMP_LOGFILE:-/dev/stderr}"
+	exit 1
+}

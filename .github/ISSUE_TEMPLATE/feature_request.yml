@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest something SynLibris should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to do?
+      description: Describe the situation and the goal, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: SynLibris rules
+      options:
+        - label: It works without a cloud service and without tracking (see CONTRIBUTING.md).
+          required: true

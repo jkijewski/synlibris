@@ -1,0 +1,355 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<searchRetrieveResponse xmlns="http://www.loc.gov/zing/srw/"><version>1.1</version><numberOfRecords>1</numberOfRecords><records><record><recordSchema>MARC21-xml</recordSchema><recordPacking>xml</recordPacking><recordData><record xmlns="http://www.loc.gov/MARC21/slim" type="Bibliographic">
+    <leader>00000nam a2200000 c 4500</leader>
+    <controlfield tag="001">950347590</controlfield>
+    <controlfield tag="003">DE-101</controlfield>
+    <controlfield tag="005">20171203020433.0</controlfield>
+    <controlfield tag="007">tu</controlfield>
+    <controlfield tag="008">970429s1997    sz ||||| |||| 00||||ger  </controlfield>
+    <datafield tag="015" ind1=" " ind2=" ">
+      <subfield code="a">97,A23,1059</subfield>
+      <subfield code="2">dnb</subfield>
+    </datafield>
+    <datafield tag="016" ind1="7" ind2=" ">
+      <subfield code="2">DE-101</subfield>
+      <subfield code="a">950347590</subfield>
+    </datafield>
+    <datafield tag="020" ind1=" " ind2=" ">
+      <subfield code="a">9783257229530</subfield>
+      <subfield code="c">kart. : DM 14.90, S 109.00, sfr 14.90</subfield>
+      <subfield code="9">978-3-257-22953-0</subfield>
+    </datafield>
+    <datafield tag="020" ind1=" " ind2=" ">
+      <subfield code="a">3257229534</subfield>
+      <subfield code="c">kart. : DM 14.90, S 109.00, sfr 14.90</subfield>
+      <subfield code="9">3-257-22953-4</subfield>
+    </datafield>
+    <datafield tag="035" ind1=" " ind2=" ">
+      <subfield code="a">(DE-599)DNB950347590</subfield>
+    </datafield>
+    <datafield tag="035" ind1=" " ind2=" ">
+      <subfield code="a">(OCoLC)263641955</subfield>
+    </datafield>
+    <datafield tag="040" ind1=" " ind2=" ">
+      <subfield code="a">1140</subfield>
+      <subfield code="b">ger</subfield>
+      <subfield code="c">DE-101</subfield>
+      <subfield code="d">9999</subfield>
+    </datafield>
+    <datafield tag="041" ind1=" " ind2=" ">
+      <subfield code="a">ger</subfield>
+    </datafield>
+    <datafield tag="043" ind1=" " ind2=" ">
+      <subfield code="c">XA-DE</subfield>
+    </datafield>
+    <datafield tag="044" ind1=" " ind2=" ">
+      <subfield code="c">XA-CH</subfield>
+    </datafield>
+    <datafield tag="084" ind1=" " ind2=" ">
+      <subfield code="a">59</subfield>
+      <subfield code="a">810</subfield>
+      <subfield code="a">820</subfield>
+      <subfield code="a">830</subfield>
+      <subfield code="a">839</subfield>
+      <subfield code="a">840</subfield>
+      <subfield code="a">850</subfield>
+      <subfield code="a">860</subfield>
+      <subfield code="a">870</subfield>
+      <subfield code="a">880</subfield>
+      <subfield code="a">890</subfield>
+      <subfield code="a">B</subfield>
+      <subfield code="q">DE-101</subfield>
+      <subfield code="2">sdnb</subfield>
+    </datafield>
+    <datafield tag="084" ind1=" " ind2=" ">
+      <subfield code="a">5.2</subfield>
+      <subfield code="a">16.5</subfield>
+      <subfield code="a">7.2c</subfield>
+      <subfield code="a">8.2a</subfield>
+      <subfield code="a">9.3c</subfield>
+      <subfield code="a">7.8a</subfield>
+      <subfield code="q">DE-101</subfield>
+      <subfield code="2">sswd</subfield>
+    </datafield>
+    <datafield tag="090" ind1=" " ind2=" ">
+      <subfield code="a">b</subfield>
+    </datafield>
+    <datafield tag="100" ind1="1" ind2=" ">
+      <subfield code="0">(DE-588)115673784</subfield>
+      <subfield code="0">https://d-nb.info/gnd/115673784</subfield>
+      <subfield code="0">(DE-101)115673784</subfield>
+      <subfield code="a">Schlink, Bernhard</subfield>
+      <subfield code="d">1944-</subfield>
+      <subfield code="e">Verfasser</subfield>
+      <subfield code="4">aut</subfield>
+      <subfield code="2">gnd</subfield>
+    </datafield>
+    <datafield tag="245" ind1="1" ind2="0">
+      <subfield code="a">&#152;Der&#156; Vorleser</subfield>
+      <subfield code="b">Roman</subfield>
+      <subfield code="c">Bernhard Schlink</subfield>
+    </datafield>
+    <datafield tag="264" ind1=" " ind2="1">
+      <subfield code="a">Zürich</subfield>
+      <subfield code="b">Diogenes</subfield>
+      <subfield code="c">1997</subfield>
+    </datafield>
+    <datafield tag="300" ind1=" " ind2=" ">
+      <subfield code="a">206 S.</subfield>
+      <subfield code="c">18 cm</subfield>
+    </datafield>
+    <datafield tag="336" ind1=" " ind2=" ">
+      <subfield code="a">Text</subfield>
+      <subfield code="b">txt</subfield>
+      <subfield code="2">rdacontent</subfield>
+    </datafield>
+    <datafield tag="337" ind1=" " ind2=" ">
+      <subfield code="a">ohne Hilfsmittel zu benutzen</subfield>
+      <subfield code="b">n</subfield>
+      <subfield code="2">rdamedia</subfield>
+    </datafield>
+    <datafield tag="338" ind1=" " ind2=" ">
+      <subfield code="a">Band</subfield>
+      <subfield code="b">nc</subfield>
+      <subfield code="2">rdacarrier</subfield>
+    </datafield>
+    <datafield tag="490" ind1="1" ind2=" ">
+      <subfield code="a">Diogenes-Taschenbuch</subfield>
+      <subfield code="v">22953</subfield>
+    </datafield>
+    <datafield tag="650" ind1=" " ind2="7">
+      <subfield code="0">(DE-588)4018202-2</subfield>
+      <subfield code="0">https://d-nb.info/gnd/4018202-2</subfield>
+      <subfield code="0">(DE-101)040182029</subfield>
+      <subfield code="a">Frau</subfield>
+      <subfield code="9">rswk-swf</subfield>
+      <subfield code="2">gnd</subfield>
+    </datafield>
+    <datafield tag="650" ind1=" " ind2="7">
+      <subfield code="0">(DE-588)4167616-6</subfield>
+      <subfield code="0">https://d-nb.info/gnd/4167616-6</subfield>
+      <subfield code="0">(DE-101)041676165</subfield>
+      <subfield code="a">Liebesbeziehung</subfield>
+      <subfield code="9">rswk-swf</subfield>
+      <subfield code="2">gnd</subfield>
+    </datafield>
+    <datafield tag="650" ind1=" " ind2="7">
+      <subfield code="0">(DE-588)4072431-1</subfield>
+      <subfield code="0">https://d-nb.info/gnd/4072431-1</subfield>
+      <subfield code="0">(DE-101)04072431X</subfield>
+      <subfield code="a">Heranwachsender</subfield>
+      <subfield code="9">rswk-swf</subfield>
+      <subfield code="2">gnd</subfield>
+    </datafield>
+    <datafield tag="650" ind1=" " ind2="7">
+      <subfield code="0">(DE-588)4032352-3</subfield>
+      <subfield code="0">https://d-nb.info/gnd/4032352-3</subfield>
+      <subfield code="0">(DE-101)040323528</subfield>
+      <subfield code="a">Konzentrationslager</subfield>
+      <subfield code="9">rswk-swf</subfield>
+      <subfield code="2">gnd</subfield>
+    </datafield>
+    <datafield tag="650" ind1=" " ind2="7">
+      <subfield code="0">(DE-588)4342624-4</subfield>
+      <subfield code="0">https://d-nb.info/gnd/4342624-4</subfield>
+      <subfield code="0">(DE-101)941420132</subfield>
+      <subfield code="a">Aufseherin</subfield>
+      <subfield code="9">rswk-swf</subfield>
+      <subfield code="2">gnd</subfield>
+    </datafield>
+    <datafield tag="650" ind1=" " ind2="7">
+      <subfield code="0">(DE-588)4057803-3</subfield>
+      <subfield code="0">https://d-nb.info/gnd/4057803-3</subfield>
+      <subfield code="0">(DE-101)040578038</subfield>
+      <subfield code="a">Strafverfolgung</subfield>
+      <subfield code="9">rswk-swf</subfield>
+      <subfield code="2">gnd</subfield>
+    </datafield>
+    <datafield tag="651" ind1=" " ind2="7">
+      <subfield code="0">(DE-588)4011889-7</subfield>
+      <subfield code="0">https://d-nb.info/gnd/4011889-7</subfield>
+      <subfield code="0">(DE-101)040118894</subfield>
+      <subfield code="a">Deutschland</subfield>
+      <subfield code="g">Bundesrepublik</subfield>
+      <subfield code="9">rswk-swf</subfield>
+      <subfield code="2">gnd</subfield>
+    </datafield>
+    <datafield tag="653" ind1=" " ind2=" ">
+      <subfield code="a">(BISAC Subject Heading)FIC019000</subfield>
+    </datafield>
+    <datafield tag="653" ind1=" " ind2=" ">
+      <subfield code="a">(Produktform (spezifisch))MP3 format</subfield>
+    </datafield>
+    <datafield tag="653" ind1=" " ind2=" ">
+      <subfield code="a">(BISAC Subject Heading)FIC019000</subfield>
+    </datafield>
+    <datafield tag="653" ind1=" " ind2=" ">
+      <subfield code="a">Konzentrationslager</subfield>
+    </datafield>
+    <datafield tag="653" ind1=" " ind2=" ">
+      <subfield code="a">Gerichtssaal</subfield>
+    </datafield>
+    <datafield tag="653" ind1=" " ind2=" ">
+      <subfield code="a">Analphabetismus</subfield>
+    </datafield>
+    <datafield tag="653" ind1=" " ind2=" ">
+      <subfield code="a">Holocaust</subfield>
+    </datafield>
+    <datafield tag="653" ind1=" " ind2=" ">
+      <subfield code="a">Straßenbahn</subfield>
+    </datafield>
+    <datafield tag="653" ind1=" " ind2=" ">
+      <subfield code="a">Deutsche Geschichte</subfield>
+    </datafield>
+    <datafield tag="653" ind1=" " ind2=" ">
+      <subfield code="a">Schuld</subfield>
+    </datafield>
+    <datafield tag="653" ind1=" " ind2=" ">
+      <subfield code="a">Schullektüre</subfield>
+    </datafield>
+    <datafield tag="653" ind1=" " ind2=" ">
+      <subfield code="a">Verbrechen</subfield>
+    </datafield>
+    <datafield tag="653" ind1=" " ind2=" ">
+      <subfield code="a">Prozess</subfield>
+    </datafield>
+    <datafield tag="653" ind1=" " ind2=" ">
+      <subfield code="a">Geheimnis</subfield>
+    </datafield>
+    <datafield tag="653" ind1=" " ind2=" ">
+      <subfield code="a">Heidelberg</subfield>
+    </datafield>
+    <datafield tag="653" ind1=" " ind2=" ">
+      <subfield code="a">Vergangenheit</subfield>
+    </datafield>
+    <datafield tag="653" ind1=" " ind2=" ">
+      <subfield code="a">Nationalsozialismus</subfield>
+    </datafield>
+    <datafield tag="653" ind1=" " ind2=" ">
+      <subfield code="a">Bestseller</subfield>
+    </datafield>
+    <datafield tag="653" ind1=" " ind2=" ">
+      <subfield code="a">Liebe</subfield>
+    </datafield>
+    <datafield tag="653" ind1=" " ind2=" ">
+      <subfield code="a">Schaffnerin</subfield>
+    </datafield>
+    <datafield tag="655" ind1=" " ind2="7">
+      <subfield code="0">(DE-588)1071854844</subfield>
+      <subfield code="0">https://d-nb.info/gnd/1071854844</subfield>
+      <subfield code="0">(DE-101)1071854844</subfield>
+      <subfield code="a">Fiktionale Darstellung</subfield>
+      <subfield code="2">gnd-content</subfield>
+    </datafield>
+    <datafield tag="655" ind1=" " ind2="7">
+      <subfield code="a">Belletristische Darstellung</subfield>
+      <subfield code="9">rswk-swf</subfield>
+      <subfield code="2">gnd</subfield>
+    </datafield>
+    <datafield tag="655" ind1=" " ind2="7">
+      <subfield code="a">Belletristische Darstellung</subfield>
+      <subfield code="9">rswk-swf</subfield>
+      <subfield code="2">gnd</subfield>
+    </datafield>
+    <datafield tag="655" ind1=" " ind2="7">
+      <subfield code="0">(DE-101)1010008188</subfield>
+      <subfield code="a">Erzählende Literatur: Gegenwartsliteratur ab 1945</subfield>
+      <subfield code="2">gatbeg</subfield>
+    </datafield>
+    <datafield tag="689" ind1="0" ind2="0">
+      <subfield code="0">(DE-588)4018202-2</subfield>
+      <subfield code="0">https://d-nb.info/gnd/4018202-2</subfield>
+      <subfield code="0">(DE-101)040182029</subfield>
+      <subfield code="D">s</subfield>
+      <subfield code="a">Frau</subfield>
+    </datafield>
+    <datafield tag="689" ind1="0" ind2="1">
+      <subfield code="0">(DE-588)4167616-6</subfield>
+      <subfield code="0">https://d-nb.info/gnd/4167616-6</subfield>
+      <subfield code="0">(DE-101)041676165</subfield>
+      <subfield code="D">s</subfield>
+      <subfield code="a">Liebesbeziehung</subfield>
+    </datafield>
+    <datafield tag="689" ind1="0" ind2="2">
+      <subfield code="0">(DE-588)4072431-1</subfield>
+      <subfield code="0">https://d-nb.info/gnd/4072431-1</subfield>
+      <subfield code="0">(DE-101)04072431X</subfield>
+      <subfield code="D">s</subfield>
+      <subfield code="a">Heranwachsender</subfield>
+    </datafield>
+    <datafield tag="689" ind1="0" ind2="3">
+      <subfield code="A">f</subfield>
+      <subfield code="a">Belletristische Darstellung</subfield>
+    </datafield>
+    <datafield tag="689" ind1="0" ind2=" ">
+      <subfield code="5">DE-101</subfield>
+      <subfield code="5">DE-101</subfield>
+    </datafield>
+    <datafield tag="689" ind1="1" ind2="0">
+      <subfield code="0">(DE-588)4011889-7</subfield>
+      <subfield code="0">https://d-nb.info/gnd/4011889-7</subfield>
+      <subfield code="0">(DE-101)040118894</subfield>
+      <subfield code="D">g</subfield>
+      <subfield code="a">Deutschland</subfield>
+      <subfield code="g">Bundesrepublik</subfield>
+    </datafield>
+    <datafield tag="689" ind1="1" ind2="1">
+      <subfield code="0">(DE-588)4032352-3</subfield>
+      <subfield code="0">https://d-nb.info/gnd/4032352-3</subfield>
+      <subfield code="0">(DE-101)040323528</subfield>
+      <subfield code="D">s</subfield>
+      <subfield code="a">Konzentrationslager</subfield>
+    </datafield>
+    <datafield tag="689" ind1="1" ind2="2">
+      <subfield code="0">(DE-588)4342624-4</subfield>
+      <subfield code="0">https://d-nb.info/gnd/4342624-4</subfield>
+      <subfield code="0">(DE-101)941420132</subfield>
+      <subfield code="D">s</subfield>
+      <subfield code="a">Aufseherin</subfield>
+    </datafield>
+    <datafield tag="689" ind1="1" ind2="3">
+      <subfield code="0">(DE-588)4057803-3</subfield>
+      <subfield code="0">https://d-nb.info/gnd/4057803-3</subfield>
+      <subfield code="0">(DE-101)040578038</subfield>
+      <subfield code="D">s</subfield>
+      <subfield code="a">Strafverfolgung</subfield>
+    </datafield>
+    <datafield tag="689" ind1="1" ind2="4">
+      <subfield code="A">f</subfield>
+      <subfield code="a">Belletristische Darstellung</subfield>
+    </datafield>
+    <datafield tag="689" ind1="1" ind2=" ">
+      <subfield code="5">DE-101</subfield>
+      <subfield code="5">DE-101</subfield>
+    </datafield>
+    <datafield tag="776" ind1="0" ind2="8">
+      <subfield code="i">Erscheint auch als</subfield>
+      <subfield code="n">Online-Ausgabe</subfield>
+      <subfield code="a">Schlink, Bernhard, 1944-</subfield>
+      <subfield code="t">&#152;Der&#156; Vorleser</subfield>
+      <subfield code="d">Zürich : Diogenes Verlag AG, 2012</subfield>
+      <subfield code="h">Online-Ressource</subfield>
+      <subfield code="w">(DE-101)1113883103</subfield>
+      <subfield code="b">1. Auflage</subfield>
+    </datafield>
+    <datafield tag="830" ind1=" " ind2="0">
+      <subfield code="a">Diogenes-Taschenbuch</subfield>
+      <subfield code="v">22953</subfield>
+      <subfield code="w">(DE-101)011593172</subfield>
+      <subfield code="w">(DE-600)260755-4</subfield>
+      <subfield code="9">522953</subfield>
+      <subfield code="7">as</subfield>
+    </datafield>
+    <datafield tag="850" ind1=" " ind2=" ">
+      <subfield code="a">DE-101a</subfield>
+    </datafield>
+    <datafield tag="856" ind1="4" ind2="2">
+      <subfield code="m">X:MVB</subfield>
+      <subfield code="q">text/html</subfield>
+      <subfield code="u">https://services.dnb.de/plus/idn/950347590/blurb/</subfield>
+      <subfield code="3">Inhaltstext</subfield>
+    </datafield>
+    <datafield tag="925" ind1="r" ind2=" ">
+      <subfield code="a">ra</subfield>
+    </datafield>
+  </record></recordData><recordPosition>1</recordPosition></record></records><echoedSearchRetrieveRequest><version>1.1</version><query>num=9783257229530</query><xQuery xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/><recordSchema>MARC21-xml</recordSchema></echoedSearchRetrieveRequest></searchRetrieveResponse>

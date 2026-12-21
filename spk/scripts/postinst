@@ -1,0 +1,12 @@
+#!/bin/sh
+# Creates the owner from the install wizard (ACC-010). The password goes in on
+# standard input so it never shows in the process list. When the synlibris
+# shared folder already holds a library (reinstall, or a folder restored with
+# Hyper Backup), its owner and password are kept (EXP-090).
+. "$(dirname "$0")/common"
+if [ "$SYNOPKG_PKG_STATUS" = "INSTALL" ]; then
+	printf '%s\n' "$wizard_owner_password" | "$BIN" set-owner --keep-existing --name "$wizard_owner_name" >> "$LOG" 2>&1 \
+		|| fail "Could not create the owner account: no existing library was found, so enter the owner's name and a password of at least 8 characters. See $LOG."
+fi
+cp -f "${SYNOPKG_PKGDEST}/share/README-shared-folder.txt" "$DATA/README.txt" 2>/dev/null
+exit 0

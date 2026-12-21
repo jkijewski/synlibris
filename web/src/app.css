@@ -1,0 +1,60 @@
+/* SynLibris owner UI: Bootstrap 5 (bundled, WEB-090) plus a few additions.
+   System fonts only (no web fonts, WEB-010); focus always visible (WEB-080). */
+:root, [data-bs-theme] {
+  --bs-primary: #1f4e79; --bs-primary-rgb: 31, 78, 121;
+  --bs-link-color: #1f4e79; --bs-link-color-rgb: 31, 78, 121;
+}
+[data-bs-theme='dark'] {
+  --bs-primary: #8cb8e6; --bs-primary-rgb: 140, 184, 230;
+  --bs-link-color: #8cb8e6; --bs-link-color-rgb: 140, 184, 230;
+}
+.btn-primary { --bs-btn-bg: var(--bs-primary); --bs-btn-border-color: var(--bs-primary); --bs-btn-hover-bg: #173a5a; --bs-btn-hover-border-color: #173a5a; --bs-btn-active-bg: #12304a; --bs-btn-disabled-bg: var(--bs-primary); --bs-btn-disabled-border-color: var(--bs-primary); }
+.btn-outline-primary { --bs-btn-color: var(--bs-primary); --bs-btn-border-color: var(--bs-primary); --bs-btn-hover-bg: var(--bs-primary); --bs-btn-hover-border-color: var(--bs-primary); --bs-btn-active-bg: var(--bs-primary); }
+.list-group { --bs-list-group-active-bg: var(--bs-primary); --bs-list-group-active-border-color: var(--bs-primary); }
+[data-bs-theme='dark'] .list-group { --bs-list-group-active-color: #0d1520; }
+[data-bs-theme='dark'] .btn-primary { --bs-btn-color: #0d1520; --bs-btn-hover-color: #0d1520; --bs-btn-hover-bg: #a9cbee; --bs-btn-active-bg: #a9cbee; --bs-btn-active-color: #0d1520; --bs-btn-disabled-color: #0d1520; }
+[data-bs-theme='dark'] .btn-outline-primary { --bs-btn-hover-color: #0d1520; --bs-btn-active-color: #0d1520; }
+.navbar.top { background: #1f4e79; --bs-navbar-color: rgba(255, 255, 255, .92); --bs-navbar-hover-color: #fff; --bs-navbar-active-color: #fff; --bs-navbar-brand-color: #fff; }
+.navbar.top .nav-link.active { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+:focus-visible { outline: 3px solid #c25e00 !important; outline-offset: 2px; }
+.skip { position: absolute; left: -999px; top: 0; z-index: 1080; }
+.skip:focus { left: .5rem; }
+main:focus { outline: none; }
+
+ul.grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 1rem; }
+ul.grid a { display: flex; flex-direction: column; gap: .2rem; text-decoration: none; color: var(--bs-body-color); }
+ul.grid img, .nocover { width: 100%; aspect-ratio: 2 / 3; object-fit: contain; border-radius: var(--bs-border-radius); background: var(--bs-secondary-bg); }
+.nocover { display: flex; align-items: center; justify-content: center; color: var(--bs-secondary-color); }
+.nocover.big { max-width: 14rem; }
+.cover img { width: 100%; border-radius: var(--bs-border-radius); }
+.desc { white-space: pre-line; }
+.heart { color: #a4161a; font-size: 1.4rem; line-height: 1; padding: 0 .15rem; }
+[data-bs-theme='dark'] .heart { color: #ff8a8a; }
+.pairing img { background: #fff; padding: 8px; max-width: 100%; height: auto; }
+.mono { font-family: var(--bs-font-monospace); }
+.num { width: 6.5rem; }
+[data-bs-theme='dark'] .btn-outline-danger { --bs-btn-color: #ff8a8a; --bs-btn-border-color: #ff8a8a; --bs-btn-hover-bg: #ff8a8a; --bs-btn-hover-color: #1b1b1b; }
+[data-bs-theme='dark'] .btn-outline-secondary { --bs-btn-color: #c8cdd2; --bs-btn-border-color: #c8cdd2; --bs-btn-hover-bg: #c8cdd2; --bs-btn-hover-color: #1b1b1b; }
+/* info bubble: a short description shown on hover and on keyboard focus (CSS only) */
+.info-bubble { position: relative; display: inline-block; margin-left: .25rem; padding: 0 .15rem; border: 0; background: none; line-height: 1; color: var(--bs-primary); cursor: help; font-weight: 600; }
+.info-bubble::after { content: attr(data-tip); position: absolute; left: 50%; bottom: 125%; transform: translateX(-50%); width: max-content; max-width: 18rem;
+  padding: .4rem .6rem; border-radius: var(--bs-border-radius); background: var(--bs-emphasis-color); color: var(--bs-body-bg); font-size: .8rem; font-weight: 400;
+  line-height: 1.3; white-space: normal; z-index: 1070; opacity: 0; visibility: hidden; pointer-events: none; }
+.info-bubble:hover::after, .info-bubble:focus::after { opacity: 1; visibility: visible; }
+.tracks td.len { font-variant-numeric: tabular-nums; }
+ul.grid .loanbadge { align-self: flex-start; }
+.greyed { color: var(--bs-secondary-color); font-style: italic; }
+
+/* ADD-155: improved cover or the photo as taken */
+.coverchoice { max-width: 22rem; }
+.coverchoice .choice { flex: 1; border: 1px solid var(--bs-border-color); border-radius: .375rem; padding: .25rem; cursor: pointer; text-align: center; }
+.coverchoice .choice.picked { border: 3px solid var(--bs-primary); }
+.coverchoice .choice img { width: 100%; aspect-ratio: 3 / 4; object-fit: contain; display: block; }
+.coverchoice .choice span { font-size: .875rem; }
+
+/* Print (reports, SRCH-100): the page without the menus and buttons */
+@media print {
+  .no-print, .skip { display: none !important; }
+  main { padding: 0 !important; }
+  a { color: inherit; text-decoration: none; }
+}

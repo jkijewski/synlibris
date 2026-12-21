@@ -1,0 +1,45 @@
+#!/bin/sh
+. "$(dirname "$0")/common"
+
+running() {
+	[ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null
+}
+
+rotate_log() {
+	# keep the log small: one old copy of at most 1 MB
+	if [ -f "$LOG" ] && [ "$(wc -c < "$LOG")" -gt 1048576 ]; then
+		mv -f "$LOG" "$LOG.1"
+	fi
+}
+
+case "$1" in
+start)
+	running && exit 0
+	rotate_log
+	"$BIN" serve >> "$LOG" 2>&1 &
+	echo $! > "$PIDFILE"
+	sleep 1
+	running || exit 1
+	;;
+stop)
+	if running; then
+		kill -TERM "$(cat "$PIDFILE")"
+		for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+			running || break
+			sleep 1
+		done
+		running && kill -KILL "$(cat "$PIDFILE")"
+	fi
+	rm -f "$PIDFILE"
+	;;
+status)
+	running || exit 3
+	;;
+log)
+	echo "$LOG"
+	;;
+*)
+	exit 1
+	;;
+esac
+exit 0

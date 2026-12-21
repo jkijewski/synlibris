@@ -1,0 +1,19 @@
+# Proposes dependency updates once a week. Every update is checked for
+# "phone home" behaviour and licence before it is merged (CONTRIBUTING.md).
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /backend
+    schedule: { interval: weekly }
+    groups: { go: { patterns: ["*"] } }
+  - package-ecosystem: npm
+    directory: /web
+    schedule: { interval: weekly }
+    groups: { web: { patterns: ["*"] } }
+  - package-ecosystem: gradle
+    directory: /android
+    schedule: { interval: weekly }
+    groups: { android: { patterns: ["*"] } }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

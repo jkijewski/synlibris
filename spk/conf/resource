@@ -1,0 +1,27 @@
+{
+  "data-share": {
+    "shares": [
+      { "name": "synlibris", "permission": { "rw": ["synlibris"] } }
+    ]
+  },
+  "webservice": {
+    "services": [
+      {
+        "service": "synlibris",
+        "display_name": "SynLibris",
+        "support_alias": true,
+        "support_server": false,
+        "type": "reverse_proxy",
+        "icon": "ui/images/synlibris_{0}.png",
+        "proxy_target": "http://127.0.0.1:8789",
+        "connect_timeout": 30,
+        "read_timeout": 120,
+        "send_timeout": 120
+      }
+    ],
+    "portals": [
+      { "service": "synlibris", "name": "synlibris", "app": "SYNO.SDS.SynLibris", "type": "alias", "alias": "synlibris" }
+    ],
+    "pkg_dir_prepare": []
+  }
+}

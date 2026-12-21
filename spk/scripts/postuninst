@@ -1,0 +1,4 @@
+#!/bin/sh
+# The synlibris shared folder (database, covers, backups) is kept; DSM asks
+# whether to delete it.
+exit 0

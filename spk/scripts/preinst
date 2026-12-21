@@ -1,0 +1,9 @@
+#!/bin/sh
+. "$(dirname "$0")/common"
+# The password may stay empty when the package is installed over a restored
+# synlibris shared folder: its owner is kept (EXP-090). postinst checks that.
+if [ "$SYNOPKG_PKG_STATUS" = "INSTALL" ] && [ -n "$wizard_owner_password" ]; then
+	[ ${#wizard_owner_password} -ge 8 ] || fail "The password must have at least 8 characters."
+	[ "$wizard_owner_password" = "$wizard_owner_password2" ] || fail "The two passwords are not the same."
+fi
+exit 0

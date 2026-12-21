@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ONIXMessage release="3.0"
+    xsi:schemaLocation="http://ns.editeur.org/onix/3.0/reference https://e-isbn.pl/IsbnWeb/schemas/ONIX_BookProduct_3.0_reference.xsd"
+    xmlns:eisbn="http://e-isbn.pl"
+    xmlns="http://ns.editeur.org/onix/3.0/reference" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+    <Header>
+        <Sender>
+            <SenderName>Serwis e-ISBN</SenderName>
+            <ContactName>Bożena Wojtas, tel. +48226082410</ContactName>
+            <EmailAddress>bnisbn@bn.org.pl</EmailAddress>
+        </Sender>
+        <MessageNumber>4631</MessageNumber>
+        <SentDateTime>20261205T0005+0000</SentDateTime>
+        <MessageNote>API e-ISBN</MessageNote>
+        <DefaultLanguageOfText>pol</DefaultLanguageOfText>
+    </Header>
+    <Product datestamp="20210701">
+        <RecordReference>pl-eisbn-7670647</RecordReference>
+        <NotificationType>03</NotificationType>
+        <RecordSourceType>01</RecordSourceType>
+        <RecordSourceName>PAŃSTWOWY INSTYTUT WYDAWNICZY</RecordSourceName>
+        <ProductIdentifier>
+            <ProductIDType>15</ProductIDType>
+            <IDValue>9788381962469</IDValue>
+        </ProductIdentifier>
+        <DescriptiveDetail>
+            <ProductComposition>00</ProductComposition>
+            <ProductForm>BB</ProductForm>
+            <PrimaryContentType>10</PrimaryContentType>
+            <Measure>
+                <MeasureType>01</MeasureType>
+                <Measurement>195</Measurement>
+                <MeasureUnitCode>mm</MeasureUnitCode>
+            </Measure>
+            <Measure>
+                <MeasureType>02</MeasureType>
+                <Measurement>125</Measurement>
+                <MeasureUnitCode>mm</MeasureUnitCode>
+            </Measure>
+            <TitleDetail>
+                <TitleType>01</TitleType>
+                <TitleElement>
+                    <TitleElementLevel>01</TitleElementLevel>
+                    <PartNumber>5</PartNumber>
+                    <TitleText>Opowieści niesamowite, t. 5: z języka polskiego</TitleText>
+                    <Subtitle>z języka polskiego</Subtitle>
+                </TitleElement>
+            </TitleDetail>
+            <Contributor>
+                <SequenceNumber>1</SequenceNumber>
+                <ContributorRole>A01</ContributorRole>
+                <PersonNameInverted>Praca zbiorowa</PersonNameInverted>
+            </Contributor>
+            <EditionType>NED</EditionType>
+            <EditionNumber>1</EditionNumber>
+            <Language>
+                <LanguageRole>01</LanguageRole>
+                <LanguageCode>pol</LanguageCode>
+            </Language>
+            <Extent>
+                <ExtentType>05</ExtentType>
+                <ExtentValue>640</ExtentValue>
+                <ExtentUnit>03</ExtentUnit>
+            </Extent>
+            <Subject>
+                <SubjectSchemeIdentifier>A3</SubjectSchemeIdentifier>
+                <SubjectCode>07</SubjectCode>
+            </Subject>
+            <Subject>
+                <SubjectSchemeIdentifier>93</SubjectSchemeIdentifier>
+                <SubjectCode>FH</SubjectCode>
+            </Subject>
+        </DescriptiveDetail>
+        <CollateralDetail>
+            <TextContent>
+                <TextType>10</TextType>
+                <ContentAudience>00</ContentAudience>
+                <Text>Niniejsza&lt;br /&gt;edycja to przykładowy opis wydania, napisany na potrzeby testów.&lt;br /&gt;Zastępuje oryginalny tekst wydawcy.</Text>
+            </TextContent>
+            <TextContent>
+                <TextType>04</TextType>
+                <ContentAudience>00</ContentAudience>
+                <Text>Spis rzeczy&lt;br /&gt;Piotr Paziński&lt;br /&gt;5 Gotycyzm cudzy i własny (wstęp)&lt;br /&gt;Anna Mostowska&lt;br /&gt;35 Strach w Zameczku. Powieść prawdziwa&lt;br /&gt;Józef Maksymilian Ossoliński&lt;br /&gt;59 Nieboszczyk i nieboszczyk&lt;br /&gt;62 Czarownica&lt;br /&gt;67 Mara&lt;br /&gt;71 Upiór&lt;br /&gt;Zygmunt Krasiński&lt;br /&gt;77 Mściwy karzeł i Masław, książę mazowiecki. Powieść&lt;br /&gt;narodowa&lt;br /&gt;90 Zamek Wilczki. Powieść narodowa&lt;br /&gt;Jan Barszczewski&lt;br /&gt;109 Włosy krzyczące na głowie&lt;br /&gt;Roman Zmorski&lt;br /&gt;133 Strzyga. Baśń&lt;br /&gt;145 Ucieczka. Baśń&lt;br /&gt;154 Skarb ukryty&lt;br /&gt;Józef Korzeniowski&lt;br /&gt;161 Narożna kamienica&lt;br /&gt;Sygurd Wiśniowski&lt;br /&gt;175 Niewidzialny&lt;br /&gt;Konstanty Górski&lt;br /&gt;207 Biblioman&lt;br /&gt;Bolesław Leśmian&lt;br /&gt;231 Błędny ognik&lt;br /&gt;Władysław Stanisław Reymont&lt;br /&gt;&lt;br /&gt;245 Dziwna opowieść&lt;br /&gt;Antoni Lange&lt;br /&gt;255 Rebus&lt;br /&gt;Franciszek Mirandola&lt;br /&gt;277 Ulica Dziwna&lt;br /&gt;286 Dola&lt;br /&gt;Stefan Grabiński&lt;br /&gt;299 Czad&lt;br /&gt;311 Błędny pociąg. Legenda kolejowa&lt;br /&gt;Wacław Filochowski&lt;br /&gt;321 Amulet Ozirisa&lt;br /&gt;Stanisław Baliński&lt;br /&gt;363 Koniec rodziny Jasnych&lt;br /&gt;Jerzy Sosnkowski&lt;br /&gt;397 Lot w zaświaty&lt;br /&gt;409 Duch Białego Szczytu&lt;br /&gt;Mieczysław Smolarski&lt;br /&gt;441 Ostatni taniec na statku „Makaber”&lt;br /&gt;Józef Relidzyński&lt;br /&gt; 451 Przygoda Huberta Pogody&lt;br /&gt;Józef Tyszkiewicz&lt;br /&gt;489 Seans&lt;br /&gt;Janusz Meissner&lt;br /&gt;511 Dziwny pasażer&lt;br /&gt;524 Hangar nr 7&lt;br /&gt;Bruno Schulz&lt;br /&gt;541 Sanatorium pod Klepsydrą&lt;br /&gt;Stanisław Lem&lt;br /&gt;573 Terminus&lt;br /&gt;621 Ze wspomnień Ijona Tichego III</Text>
+            </TextContent>
+            <SupportingResource>
+                <ResourceContentType>01</ResourceContentType>
+                <ContentAudience>00</ContentAudience>
+                <ResourceMode>03</ResourceMode>
+                <ResourceVersion>
+                    <ResourceForm>01</ResourceForm>
+                    <ResourceLink>https://e-isbn.pl/IsbnWeb/record/show_cover.pdf?picture_id=78436</ResourceLink>
+                </ResourceVersion>
+            </SupportingResource>
+        </CollateralDetail>
+        <PublishingDetail>
+            <Imprint>
+                <ImprintName>Państwowy Instytut Wydawniczy</ImprintName>
+            </Imprint>
+            <Publisher>
+                <PublishingRole>01</PublishingRole>
+                <PublisherName>PAŃSTWOWY INSTYTUT WYDAWNICZY</PublisherName>
+            </Publisher>
+            <CityOfPublication>Warszawa</CityOfPublication>
+            <CountryOfPublication>PL</CountryOfPublication>
+            <PublishingStatus>04</PublishingStatus>
+            <PublishingDate>
+                <PublishingDateRole>01</PublishingDateRole>
+                <Date>20210527</Date>
+            </PublishingDate>
+            <PublishingDate>
+                <PublishingDateRole>09</PublishingDateRole>
+                <Date>20210223</Date>
+            </PublishingDate>
+        </PublishingDetail>
+        <ProductSupply>
+            <MarketPublishingDetail>
+                <MarketPublishingStatus>04</MarketPublishingStatus>
+                <InitialPrintRun>2000</InitialPrintRun>
+            </MarketPublishingDetail>
+            <SupplyDetail>
+                <Supplier>
+                    <SupplierRole>00</SupplierRole>
+                    <SupplierName>Azymut</SupplierName>
+                </Supplier>
+                <ProductAvailability>20</ProductAvailability>
+                <Price>
+                    <PriceType>02</PriceType>
+                    <PriceAmount>49.00</PriceAmount>
+                    <Tax>
+                        <TaxType>01</TaxType>
+                        <TaxRatePercent>5</TaxRatePercent>
+                    </Tax>
+                    <CurrencyCode>PLN</CurrencyCode>
+                </Price>
+            </SupplyDetail>
+        </ProductSupply>
+    </Product>
+</ONIXMessage>

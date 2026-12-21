@@ -1,0 +1,329 @@
+{
+  "_comment": "Book routing by ISBN registration group (LKP-020). Longest prefix wins. Routing only sets the order; the other book sources are still asked. 'countries' lists the choices for Settings → Region → 'Most of my collection comes from': that country's national sources go first for books, periodicals and title search. Add a country here when it has a national source. 'ean_groups' route product EANs (not ISBN) by GS1 prefix to national catalogues, after the music/film sources; home sources are added too.",
+  "groups": [
+    {
+      "prefix": "97883",
+      "chain": [
+        "bn",
+        "eisbn",
+        "openlibrary",
+        "googlebooks",
+        "dnb",
+        "bnf"
+      ]
+    },
+    {
+      "prefix": "9783",
+      "chain": [
+        "dnb",
+        "obv",
+        "swisscovery",
+        "openlibrary",
+        "googlebooks",
+        "bn",
+        "bnf"
+      ]
+    },
+    {
+      "prefix": "9782",
+      "chain": [
+        "bnf",
+        "swisscovery",
+        "openlibrary",
+        "googlebooks",
+        "dnb",
+        "bn"
+      ]
+    },
+    {
+      "prefix": "97910",
+      "chain": [
+        "bnf",
+        "openlibrary",
+        "googlebooks",
+        "dnb",
+        "bn"
+      ]
+    },
+    {
+      "prefix": "978",
+      "chain": [
+        "openlibrary",
+        "googlebooks",
+        "loc",
+        "dnb",
+        "bnf",
+        "bn"
+      ]
+    },
+    {
+      "prefix": "979",
+      "chain": [
+        "openlibrary",
+        "googlebooks",
+        "loc",
+        "dnb",
+        "bnf",
+        "bn"
+      ]
+    },
+    {
+      "prefix": "97884",
+      "chain": [
+        "bne",
+        "openlibrary",
+        "googlebooks",
+        "loc"
+      ]
+    },
+    {
+      "prefix": "97882",
+      "chain": [
+        "oria",
+        "openlibrary",
+        "googlebooks",
+        "libris"
+      ]
+    },
+    {
+      "prefix": "97891",
+      "chain": [
+        "libris",
+        "openlibrary",
+        "googlebooks",
+        "oria"
+      ]
+    },
+    {
+      "prefix": "9784",
+      "chain": [
+        "ndl",
+        "openlibrary",
+        "googlebooks",
+        "loc"
+      ]
+    },
+    {
+      "prefix": "9780",
+      "chain": [
+        "openlibrary",
+        "googlebooks",
+        "loc",
+        "dnb",
+        "bnf",
+        "bn"
+      ]
+    },
+    {
+      "prefix": "9781",
+      "chain": [
+        "openlibrary",
+        "googlebooks",
+        "loc",
+        "dnb",
+        "bnf",
+        "bn"
+      ]
+    }
+  ],
+  "periodical": [
+    "dnb",
+    "bnf",
+    "bn"
+  ],
+  "music_or_film": [
+    "discogs",
+    "musicbrainz",
+    "dnb",
+    "bnf"
+  ],
+  "catalogue_number": [
+    "bn",
+    "discogs",
+    "musicbrainz"
+  ],
+  "search_media": {
+    "music": [
+      "discogs",
+      "musicbrainz",
+      "bn",
+      "dnb",
+      "bnf"
+    ],
+    "film": [
+      "tmdb",
+      "bn",
+      "dnb",
+      "bnf"
+    ]
+  },
+  "search": [
+    "openlibrary",
+    "googlebooks",
+    "dnb",
+    "bnf",
+    "bn"
+  ],
+  "countries": [
+    {
+      "code": "AT",
+      "name": "Austria",
+      "sources": [
+        "obv",
+        "dnb"
+      ]
+    },
+    {
+      "code": "FR",
+      "name": "France",
+      "sources": [
+        "bnf"
+      ]
+    },
+    {
+      "code": "DE",
+      "name": "Germany",
+      "sources": [
+        "dnb"
+      ]
+    },
+    {
+      "code": "JP",
+      "name": "Japan",
+      "sources": [
+        "ndl"
+      ]
+    },
+    {
+      "code": "NO",
+      "name": "Norway",
+      "sources": [
+        "oria"
+      ]
+    },
+    {
+      "code": "PL",
+      "name": "Poland",
+      "sources": [
+        "bn",
+        "eisbn"
+      ]
+    },
+    {
+      "code": "ES",
+      "name": "Spain",
+      "sources": [
+        "bne"
+      ]
+    },
+    {
+      "code": "SE",
+      "name": "Sweden",
+      "sources": [
+        "libris"
+      ]
+    },
+    {
+      "code": "CH",
+      "name": "Switzerland",
+      "sources": [
+        "swisscovery",
+        "dnb",
+        "bnf"
+      ]
+    },
+    {
+      "code": "US",
+      "name": "United States",
+      "sources": [
+        "loc"
+      ]
+    }
+  ],
+  "ean_groups": [
+    {
+      "prefix": "590",
+      "chain": [
+        "bn"
+      ]
+    },
+    {
+      "prefix": "40",
+      "chain": [
+        "dnb"
+      ]
+    },
+    {
+      "prefix": "41",
+      "chain": [
+        "dnb"
+      ]
+    },
+    {
+      "prefix": "42",
+      "chain": [
+        "dnb"
+      ]
+    },
+    {
+      "prefix": "43",
+      "chain": [
+        "dnb"
+      ]
+    },
+    {
+      "prefix": "440",
+      "chain": [
+        "dnb"
+      ]
+    },
+    {
+      "prefix": "30",
+      "chain": [
+        "bnf"
+      ]
+    },
+    {
+      "prefix": "31",
+      "chain": [
+        "bnf"
+      ]
+    },
+    {
+      "prefix": "32",
+      "chain": [
+        "bnf"
+      ]
+    },
+    {
+      "prefix": "33",
+      "chain": [
+        "bnf"
+      ]
+    },
+    {
+      "prefix": "34",
+      "chain": [
+        "bnf"
+      ]
+    },
+    {
+      "prefix": "35",
+      "chain": [
+        "bnf"
+      ]
+    },
+    {
+      "prefix": "36",
+      "chain": [
+        "bnf"
+      ]
+    },
+    {
+      "prefix": "37",
+      "chain": [
+        "bnf"
+      ]
+    }
+  ]
+}

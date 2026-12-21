@@ -1,0 +1,16 @@
+{
+  ".url": {
+    "SYNO.SDS.SynLibris": {
+      "type": "url",
+      "title": "SynLibris",
+      "desc": "Home library",
+      "icon": "images/synlibris_{0}.png",
+      "protocol": "http",
+      "port": "80",
+      "url": "/synlibris/",
+      "allUsers": false,
+      "grantPrivilege": "local",
+      "advanceGrantPrivilege": true
+    }
+  }
+}

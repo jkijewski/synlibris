@@ -1,0 +1,39 @@
+name: Bug report
+description: Something in SynLibris does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting. Please do **not** report security problems here; see [SECURITY.md](../blob/main/SECURITY.md).
+        Leave out personal data: addresses, API keys, real names of friends.
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: SynLibris package (web UI footer), app (More → Settings), DSM version, NAS model
+      placeholder: "SynLibris 1.0.0-1, app 1.0.0, DSM 7.2.2, DS220+"
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Where does it happen?
+      options: [Web UI, Android app, DSM package / install, Catalogue look-up, Import or export, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do, what happened, what did you expect?
+      placeholder: |
+        1. Scanned ISBN 978…
+        2. …
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log lines (optional)
+      description: The server log, `/var/packages/synlibris/var/synlibrisd.log` on the NAS. Check them for personal data first.
+      render: text

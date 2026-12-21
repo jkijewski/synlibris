@@ -1,0 +1,73 @@
+# Release (docs/development/release.md). A tag v<VERSION> runs every CI check,
+# builds both DSM packages from the tagged commit and creates a DRAFT GitHub
+# release with SHA256SUMS, build provenance and the CHANGELOG section. The
+# maintainer then signs and attaches the APK on their own computer
+# (scripts/release-apk.sh; the signing key never comes to GitHub), checks the
+# draft and publishes it by hand.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  # setup-go installs the "go" line of go.mod (1.26.0); auto lets go switch to
+  # the "toolchain" line (the patched Go every binary must be built with)
+  GOTOOLCHAIN: auto
+  GOTELEMETRY: off
+  GOFLAGS: -mod=readonly
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  spk:
+    needs: ci
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        arch: [x86_64, armv8]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The tag matches VERSION
+        run: test "${GITHUB_REF_NAME}" = "v$(cat VERSION)"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: spk/build.sh ${{ matrix.arch }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: spk-${{ matrix.arch }}
+          path: dist/*.spk
+
+  draft:
+    needs: spk
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # create the draft release
+      id-token: write # sign the provenance
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: spk-*
+          path: dist
+          merge-multiple: true
+      - run: cd dist && sha256sum *.spk > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*.spk
+      - name: Release notes from CHANGELOG.md
+        run: scripts/release-notes.sh "$(cat VERSION)" > notes.md
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "SynLibris $(cat VERSION)" --notes-file notes.md dist/*.spk dist/SHA256SUMS

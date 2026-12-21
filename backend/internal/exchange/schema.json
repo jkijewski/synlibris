@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jkijewski/synlibris/schema/library-v1.json",
+  "title": "SynLibris library export (library.json), schema_version 1",
+  "description": "The whole library of a SynLibris NAS. Field names are the stored column names. A field without a value is left out. Within schema_version 1 fields are only added, so readers must ignore fields they do not know. history.ndjson uses $defs/historyHeader for its first line and $defs/change for every other line.",
+  "type": "object",
+  "required": ["format", "schema_version", "exported_at", "family", "people", "locations", "items", "friends", "loans", "wishlist"],
+  "properties": {
+    "format": {"const": "synlibris"},
+    "schema_version": {"type": "integer", "minimum": 1},
+    "exported_at": {"$ref": "#/$defs/timestamp"},
+    "app_version": {"type": "string", "description": "SynLibris package version that made the export"},
+    "database_schema": {"type": "integer", "description": "Database migration number of the NAS that made the export"},
+    "contents": {
+      "type": "object",
+      "description": "Counts, for people and for the import preview",
+      "properties": {
+        "items": {"type": "integer"}, "copies": {"type": "integer"}, "friends": {"type": "integer"}, "loans": {"type": "integer"},
+        "wishes": {"type": "integer"}, "changes": {"type": "integer"}, "api_keys": {"type": "boolean"},
+        "deleted_items": {"type": "integer"}, "accounts": {"type": "integer"}
+      }
+    },
+    "family": {"type": "array", "items": {"$ref": "#/$defs/account"}},
+    "people": {"type": "array", "items": {"$ref": "#/$defs/person"}},
+    "locations": {"type": "array", "items": {"$ref": "#/$defs/location"}},
+    "series": {"type": "array", "description": "Series whose number of volumes the family entered (items name their series in series_name)", "items": {"$ref": "#/$defs/series"}},
+    "items": {"type": "array", "items": {"$ref": "#/$defs/item"}},
+    "friends": {"type": "array", "items": {"$ref": "#/$defs/friend"}},
+    "loans": {"type": "array", "items": {"$ref": "#/$defs/loan"}},
+    "wishlist": {"type": "array", "items": {"$ref": "#/$defs/wish"}},
+    "api_keys": {
+      "type": "array",
+      "description": "Only when the owner ticked it: catalogue API keys in plain text",
+      "items": {"type": "object", "required": ["source", "key"], "properties": {"source": {"type": "string"}, "key": {"type": "string"}}}
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"},
+    "timestamp": {"type": "string", "description": "ISO 8601 in UTC"},
+    "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "account": {
+      "type": "object",
+      "description": "A family account. No password, session or phone is ever exported.",
+      "required": ["id", "role", "name"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "role": {"enum": ["owner", "member"]}, "name": {"type": "string"},
+        "email": {"type": "string"}, "phone": {"type": "string"},
+        "created_at": {"$ref": "#/$defs/timestamp"}, "updated_at": {"$ref": "#/$defs/timestamp"}, "deleted_at": {"$ref": "#/$defs/timestamp"}
+      }
+    },
+    "person": {
+      "type": "object",
+      "description": "An author, artist, director, translator… named on items",
+      "required": ["id", "name"],
+      "properties": {"id": {"$ref": "#/$defs/id"}, "name": {"type": "string"}, "name_folded": {"type": "string", "description": "Search key (lower case, no accents); derived"}}
+    },
+    "location": {
+      "type": "object",
+      "description": "A place label on copies, such as a shelf (parent_id is not used)",
+      "required": ["id", "name"],
+      "properties": {"id": {"$ref": "#/$defs/id"}, "parent_id": {"$ref": "#/$defs/id"}, "name": {"type": "string"}, "created_at": {"$ref": "#/$defs/timestamp"}}
+    },
+    "series": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {"name": {"type": "string"}, "total": {"type": "integer", "minimum": 1}, "updated_at": {"$ref": "#/$defs/timestamp"}}
+    },
+    "item": {
+      "type": "object",
+      "description": "An edition (a book, CD, record, film…) with its physical copies",
+      "required": ["id", "media_type", "title", "identifiers", "contributors", "copies", "marks", "field_sources"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "media_type": {"type": "string", "description": "book, comic, periodical, cd, vinyl, cassette, vhs, vcd, dvd, bluray, box, game, other"},
+        "title": {"type": "string"}, "title_sort": {"type": "string", "description": "Sort key; derived"},
+        "subtitle": {"type": "string"}, "original_title": {"type": "string"}, "publisher": {"type": "string"},
+        "published_year": {"type": "integer"}, "language": {"type": "string", "description": "ISO 639 code"},
+        "edition": {"type": "string"}, "format_detail": {"type": "string"}, "pages": {"type": "integer"}, "runtime": {"type": "integer", "description": "Minutes"},
+        "description": {"type": "string"}, "notes": {"type": "string"}, "series_name": {"type": "string"}, "series_number": {"type": "string"},
+        "extra": {"type": "object", "description": "Further catalogue details (subjects, genres, tracks, parts of a box set, place, binding, catalogue links …)"},
+        "entered_by_hand": {"type": "boolean"}, "never_expose": {"type": "boolean", "description": "Never shown in shared lists"},
+        "cover_path": {"type": "string", "description": "Cover file, relative to the synlibris shared folder"},
+        "cover_source": {"type": "string"}, "cover_source_url": {"type": "string"},
+        "cover_image_url": {"type": "string", "description": "Covers kept only as a cache under their licence: where to refresh them"},
+        "cover_expires_at": {"$ref": "#/$defs/timestamp"}, "cover_checked_at": {"$ref": "#/$defs/timestamp"},
+        "cover_sources_tried": {"type": "object"},
+        "cover_origin_url": {"type": "string", "description": "The image address the cover was downloaded from"},
+        "cover_fetched_at": {"$ref": "#/$defs/timestamp"},
+        "cover_licence_class": {"enum": ["own", "private", "cached", "cached-no-share", "open", "unknown"], "description": "Licence class of the cover's source when it was taken"},
+        "cover_licence_note": {"type": "string", "description": "Licence note of the cover's source when it was taken"},
+        "version": {"type": "integer"}, "created_by": {"$ref": "#/$defs/id"}, "updated_by": {"$ref": "#/$defs/id"},
+        "created_at": {"$ref": "#/$defs/timestamp"}, "updated_at": {"$ref": "#/$defs/timestamp"},
+        "deleted_at": {"$ref": "#/$defs/timestamp", "description": "Set when the item was deleted (it can still be restored)"},
+        "identifiers": {"type": "array", "items": {
+          "type": "object", "required": ["kind", "value"],
+          "properties": {"kind": {"type": "string", "description": "isbn13, isbn10, ean, upc, issn, catalogue_no, oclc, discogs_id, musicbrainz_id, tmdb_id …"}, "value": {"type": "string"}}
+        }},
+        "contributors": {"type": "array", "items": {
+          "type": "object", "required": ["person_id", "role"],
+          "properties": {"person_id": {"$ref": "#/$defs/id"}, "name": {"type": "string"}, "role": {"type": "string"}, "position": {"type": "integer"}}
+        }},
+        "copies": {"type": "array", "items": {"$ref": "#/$defs/copy"}},
+        "marks": {"type": "array", "items": {"$ref": "#/$defs/marks"}},
+        "field_sources": {"type": "array", "items": {
+          "type": "object", "required": ["field", "provider"],
+          "properties": {"field": {"type": "string"}, "provider": {"type": "string"}, "fetched_at": {"$ref": "#/$defs/timestamp"}}
+        }}
+      }
+    },
+    "copy": {
+      "type": "object",
+      "required": ["id", "status"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "status": {"enum": ["in_library", "lent_out", "borrowed", "former"]},
+        "former_reason": {"enum": ["sold", "given_away", "lost", "discarded", "returned_to_owner"]},
+        "former_date": {"type": "string"}, "former_to": {"type": "string"}, "former_price": {"type": "number"},
+        "location_id": {"$ref": "#/$defs/id"},
+        "condition": {"enum": ["poor", "average", "good", "excellent", "new"]},
+        "purchase_date": {"type": "string"}, "purchase_price": {"type": "number"}, "current_value": {"type": "number"}, "notes": {"type": "string"},
+        "version": {"type": "integer"}, "created_by": {"$ref": "#/$defs/id"},
+        "created_at": {"$ref": "#/$defs/timestamp"}, "updated_at": {"$ref": "#/$defs/timestamp"}, "deleted_at": {"$ref": "#/$defs/timestamp"}
+      }
+    },
+    "marks": {
+      "type": "object",
+      "description": "One family member's reading status, rating and favourite",
+      "required": ["user_id"],
+      "properties": {
+        "user_id": {"$ref": "#/$defs/id"}, "status": {"enum": ["not_read", "partly", "read"]}, "progress": {"type": "string"},
+        "finished_on": {"type": "string"}, "note": {"type": "string"}, "rating": {"type": "integer", "minimum": 1, "maximum": 5},
+        "favourite": {"type": "boolean"}, "updated_at": {"$ref": "#/$defs/timestamp"}
+      }
+    },
+    "friend": {
+      "type": "object",
+      "description": "Someone the family lends to or borrows from. A deleted friend has no name or contact details left.",
+      "required": ["id"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "name": {"type": "string"}, "name_folded": {"type": "string"}, "phone": {"type": "string"},
+        "email": {"type": "string"}, "note": {"type": "string"}, "channel": {"enum": ["", "sms", "email"]},
+        "created_by": {"$ref": "#/$defs/id"}, "created_at": {"$ref": "#/$defs/timestamp"}, "updated_at": {"$ref": "#/$defs/timestamp"},
+        "deleted_at": {"$ref": "#/$defs/timestamp"}
+      }
+    },
+    "loan": {
+      "type": "object",
+      "required": ["id", "copy_id", "item_id", "direction", "friend_id", "started_on"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "copy_id": {"$ref": "#/$defs/id"}, "item_id": {"$ref": "#/$defs/id"},
+        "direction": {"enum": ["out", "in"], "description": "out = lent to the friend, in = borrowed from the friend"},
+        "friend_id": {"$ref": "#/$defs/id"}, "started_on": {"$ref": "#/$defs/date"}, "due_on": {"$ref": "#/$defs/date"},
+        "reminders": {"type": "boolean"}, "due_soon_days": {"type": "integer"}, "note": {"type": "string"},
+        "last_reminded_at": {"$ref": "#/$defs/timestamp"}, "created_by": {"$ref": "#/$defs/id"}, "created_at": {"$ref": "#/$defs/timestamp"},
+        "returned_at": {"$ref": "#/$defs/timestamp"}, "returned_by": {"$ref": "#/$defs/id"},
+        "return_condition": {"enum": ["poor", "average", "good", "excellent", "new"]}, "closed_reason": {"type": "string"},
+        "version": {"type": "integer"}, "updated_at": {"$ref": "#/$defs/timestamp"}
+      }
+    },
+    "wish": {
+      "type": "object",
+      "description": "An entry of a family member's wishlist",
+      "required": ["id", "user_id", "media_type", "title", "codes"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "user_id": {"$ref": "#/$defs/id"}, "media_type": {"type": "string"}, "title": {"type": "string"},
+        "title_folded": {"type": "string"}, "people": {"type": "string"}, "people_folded": {"type": "string"}, "publisher": {"type": "string"},
+        "year": {"type": "integer"}, "edition": {"type": "string"}, "format": {"type": "string"},
+        "record": {"type": "object", "description": "The catalogue record, used by \"Add to library\""},
+        "priority": {"type": "integer", "minimum": 1, "maximum": 3}, "note": {"type": "string"}, "where_seen": {"type": "string"}, "price": {"type": "string"},
+        "cover_path": {"type": "string"}, "cover_source": {"type": "string"},
+        "cover_origin_url": {"type": "string"}, "cover_fetched_at": {"$ref": "#/$defs/timestamp"},
+        "cover_licence_class": {"enum": ["own", "private", "cached", "cached-no-share", "open", "unknown"]}, "cover_licence_note": {"type": "string"},
+        "created_at": {"$ref": "#/$defs/timestamp"}, "updated_at": {"$ref": "#/$defs/timestamp"}, "version": {"type": "integer"},
+        "closed_at": {"$ref": "#/$defs/timestamp"}, "closed_reason": {"enum": ["got", "removed"]}, "closed_item_id": {"$ref": "#/$defs/id"},
+        "closed_by": {"$ref": "#/$defs/id"},
+        "codes": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "historyHeader": {
+      "type": "object",
+      "required": ["format", "schema_version", "file"],
+      "properties": {"format": {"const": "synlibris"}, "schema_version": {"type": "integer"}, "exported_at": {"$ref": "#/$defs/timestamp"},
+        "file": {"const": "history"}, "changes": {"type": "integer"}}
+    },
+    "change": {
+      "type": "object",
+      "description": "One recorded change (who changed what, when)",
+      "required": ["seq", "entity", "entity_id", "op", "changed_at"],
+      "properties": {
+        "seq": {"type": "integer"}, "entity": {"type": "string"}, "entity_id": {"type": "string"}, "item_id": {"type": "string"},
+        "op": {"type": "string"}, "old_json": {}, "new_json": {}, "changed_at": {"$ref": "#/$defs/timestamp"},
+        "user_id": {"type": "string"}, "device_id": {"type": "string"}
+      }
+    }
+  }
+}

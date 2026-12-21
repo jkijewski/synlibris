@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Shared list</title>
+<link rel="stylesheet" href="/s/assets/share.css">
+<script src="/s/assets/share.js" defer></script>
+</head>
+<body>
+<header>
+  <h1 id="title">Shared list</h1>
+  <p id="meta" class="muted"></p>
+</header>
+<main>
+  <div class="controls" role="search">
+    <label for="q" class="sr-only">Search</label>
+    <input id="q" type="search" placeholder="Search anything" autocomplete="off" spellcheck="false">
+    <div class="scope" role="radiogroup" aria-label="Search in">
+      <input type="radio" name="scope" id="scope-any" value="any" checked><label for="scope-any">Anything</label>
+      <input type="radio" name="scope" id="scope-title" value="title"><label for="scope-title">Title</label>
+      <input type="radio" name="scope" id="scope-author" value="author"><label for="scope-author">Author</label>
+    </div>
+    <label for="sort" class="sr-only">Sort by</label>
+    <select id="sort">
+      <option value="title">Sort: title</option>
+      <option value="author">Sort: author</option>
+      <option value="year">Sort: year (newest)</option>
+    </select>
+    <label for="media" class="sr-only">Media type</label>
+    <select id="media"><option value="">All media</option></select>
+  </div>
+  <p id="count" class="muted" aria-live="polite">Loading…</p>
+  <ul id="list"></ul>
+</main>
+<footer>
+  <p id="notices" class="muted"></p>
+  <p class="muted" id="footnote">A read-only list shared with SynLibris. Refresh the page to see the current list.</p>
+</footer>
+</body>
+</html>

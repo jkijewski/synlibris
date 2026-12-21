@@ -1,0 +1,2404 @@
+openapi: 3.1.0
+info:
+  title: SynLibris API
+  version: "1.14"
+  summary: REST API of the SynLibris server on the Synology NAS.
+  description: |
+    One contract for both clients. The **app listener** (behind the app's
+    dedicated HTTPS port) accepts only device tokens and serves only `/api/`;
+    the **web listener** (behind DSM) accepts only the owner's session cookie
+    plus the `X-CSRF-Token` header on every request that changes something.
+    Each operation lists the listeners that serve it in `x-listeners`.
+
+    `info.version` is the API version (NFR-130). It changes only when the
+    interface changes; the package version is separate.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: https://{host}:{port}
+    variables:
+      host: { default: nas.local }
+      port: { default: "8787", description: App HTTPS port set by the owner in Settings → Connection. }
+security:
+  - device: []
+  - session: []
+
+tags:
+  - name: system
+  - name: auth
+  - name: items
+  - name: lookup
+  - name: sources
+  - name: settings
+  - name: users
+  - name: shares
+  - name: lending
+  - name: wishlist
+
+paths:
+  /api/v1/version:
+    get:
+      tags: [system]
+      operationId: getVersion
+      security: []
+      x-listeners: [app, web]
+      responses:
+        "200":
+          description: API and package versions; the app checks compatibility before anything else (APP-090).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Version" }
+  /api/v1/health:
+    get:
+      tags: [system]
+      operationId: getHealth
+      security: []
+      x-listeners: [app, web]
+      responses:
+        "200": { description: Healthy or warning, content: { application/json: { schema: { $ref: "#/components/schemas/Health" } } } }
+        "503": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Health" } } } }
+
+  /api/v1/auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      security: []
+      x-listeners: [web]
+      description: Owner sign-in (ACC-020). Five failures in 15 minutes lock sign-in for 15 minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, password]
+              properties:
+                name: { type: string }
+                password: { type: string, format: password }
+      responses:
+        "200":
+          description: Signed in; sets the `synlibris_session` cookie (`synlibris_session_http` for a sign-in over plain HTTP at home, WEB-010).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: "#/components/schemas/User" }
+                  csrf_token: { type: string }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      x-listeners: [web]
+      responses:
+        "204": { description: Signed out }
+  /api/v1/auth/me:
+    get:
+      tags: [auth]
+      operationId: me
+      x-listeners: [app, web]
+      responses:
+        "200":
+          description: Who is calling.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user_id: { type: string }
+                  name: { type: string }
+                  role: { $ref: "#/components/schemas/Role" }
+                  device_id: { type: string }
+                  csrf_token: { type: string }
+                  local_url: { type: string, description: "https://address:port used on the home network" }
+                  remote_url: { type: string, description: "https://address:port used only away from home" }
+                  shares: { type: boolean, description: "Shared lists are on and this person may create them (SHARE-010)." }
+                  debug: { type: boolean, description: "Debug mode is on: apps show timings and error details (NFR-200). Absent when off." }
+  /api/v1/auth/pair:
+    post:
+      tags: [auth]
+      operationId: pair
+      security: []
+      x-listeners: [app]
+      description: Exchange the one-time code from the pairing QR for a device token (ACC-060).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code, device_name]
+              properties:
+                code: { type: string }
+                device_name: { type: string, maxLength: 80 }
+      responses:
+        "201":
+          description: Paired.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string, description: "256-bit device token; send as `Authorization: Bearer`." }
+                  device_id: { type: string }
+                  user: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+
+  /api/v1/home:
+    get:
+      tags: [items]
+      operationId: getHome
+      x-listeners: [app, web]
+      responses:
+        "200":
+          description: Counts and recent additions.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  counts: { $ref: "#/components/schemas/Counts" }
+                  recent: { type: array, items: { $ref: "#/components/schemas/Summary" } }
+                  due_soon: { type: array, items: { $ref: "#/components/schemas/LoanNotice" } }
+                  overdue: { type: array, items: { $ref: "#/components/schemas/LoanNotice" } }
+                  overdue_count: { type: integer }
+
+  /api/v1/items:
+    get:
+      tags: [items]
+      operationId: listItems
+      x-listeners: [app, web]
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: "Search words; \"phrase\", author:name, -exclude (SRCH-010)." }
+        - { name: media, in: query, schema: { type: string }, description: "A media type, or family:book / family:music / family:film / family:other for every type of a family." }
+        - { name: status, in: query, schema: { type: string, enum: [owned, current, in_library, lent_out, borrowed, former, all] }, description: "Empty or owned: own copies at home or lent out. current: own and borrowed copies (not former). in_library: only copies at home (API 1.11, 0.1.0-39; before, in_library meant owned)." }
+        - { name: language, in: query, schema: { type: string } }
+        - { name: favourite, in: query, schema: { type: boolean } }
+        - { name: read, in: query, schema: { type: string, enum: [not_read, partly, read] } }
+        - { name: year_from, in: query, schema: { type: integer } }
+        - { name: year_to, in: query, schema: { type: integer } }
+        - { name: location, in: query, schema: { type: string }, description: "API 1.9 (CAT-080): a place's id, or none for copies without a place." }
+        - { name: series, in: query, schema: { type: string }, description: "API 1.9 (CAT-100): a series name in any spelling." }
+        - { name: genre, in: query, schema: { type: string }, description: "API 1.14 (SRCH-060): a genre in any spelling, or none." }
+        - { name: person, in: query, schema: { type: string }, description: "API 1.14 (SRCH-060): an author, artist or director in any spelling." }
+        - { name: missing, in: query, schema: { type: string, enum: [cover, code, year, genre] }, description: "API 1.14 (SRCH-090): items without it." }
+        - { name: added, in: query, schema: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$' }, description: "API 1.14 (SRCH-060): month the item was added." }
+        - { name: year, in: query, schema: { type: string, enum: [none] }, description: "API 1.14: items without a year. language=none = items without a language." }
+        - { name: sort, in: query, schema: { type: string, enum: [relevance, title, author, year, added] } }
+        - { name: order, in: query, schema: { type: string, enum: [asc, desc] } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        "200":
+          description: One page of the library.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Summary" } }
+                  next_cursor: { type: string }
+                  correction: { type: string, description: The typo correction that was used, if any. }
+                  value: { $ref: "#/components/schemas/ValueSum" }
+    post:
+      tags: [items]
+      operationId: createItem
+      x-listeners: [app, web]
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ItemInput" }
+      responses:
+        "201":
+          description: "Created. A replay of the same Idempotency-Key returns the first answer with `Idempotent-Replay: true`."
+          headers: { ETag: { schema: { type: string } } }
+          content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /api/v1/items/{id}:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    get:
+      tags: [items]
+      operationId: getItem
+      x-listeners: [app, web]
+      responses:
+        "200":
+          description: The item with copies and marks.
+          headers: { ETag: { schema: { type: string } } }
+          content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      tags: [items]
+      operationId: patchItem
+      x-listeners: [app, web]
+      parameters: [{ $ref: "#/components/parameters/IfMatch" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ItemPatch" } } }
+      responses:
+        "200": { description: Saved, headers: { ETag: { schema: { type: string } } }, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "412": { $ref: "#/components/responses/Changed" }
+    delete:
+      tags: [items]
+      operationId: deleteItem
+      x-listeners: [app, web]
+      description: Soft delete; members may delete only what they added (FAM-010).
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Error" }
+  /api/v1/items/{id}/restore:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    post:
+      tags: [items]
+      operationId: restoreItem
+      x-listeners: [app, web]
+      responses:
+        "200": { description: Restored, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
+  /api/v1/items/{id}/copies:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    post:
+      tags: [items]
+      operationId: addCopy
+      x-listeners: [app, web]
+      requestBody:
+        content: { application/json: { schema: { $ref: "#/components/schemas/CopyInput" } } }
+      responses:
+        "201": { description: Copy added, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
+  /api/v1/items/{id}/marks:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    put:
+      tags: [items]
+      operationId: putMarks
+      x-listeners: [app, web]
+      description: The caller's own reading status, rating and favourite (CAT-130).
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Marks" } } }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
+  /api/v1/items/{id}/history:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    get:
+      tags: [items]
+      operationId: itemHistory
+      x-listeners: [app, web]
+      responses:
+        "200": { $ref: "#/components/responses/History" }
+  /api/v1/items/{id}/cover:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    put:
+      tags: [items]
+      operationId: putCover
+      x-listeners: [app, web]
+      description: Upload a cover photo (JPEG, PNG or WebP, at most 15 MB). EXIF is removed.
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/png: { schema: { type: string, format: binary } }
+          image/webp: { schema: { type: string, format: binary } }
+          multipart/form-data:
+            schema: { type: object, properties: { photo: { type: string, format: binary } } }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
+        "413": { $ref: "#/components/responses/Error" }
+  /api/v1/items/{id}/refresh:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    post:
+      tags: [lookup]
+      operationId: refreshItem
+      x-listeners: [app, web]
+      description: Look the item up again and show what would change; nothing is saved (LKP-040).
+      parameters:
+        - { name: provider, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Lookup result and changed fields as [old, new].
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  lookup: { $ref: "#/components/schemas/LookupResult" }
+                  changes: { type: object, additionalProperties: { type: array, minItems: 2, maxItems: 2 } }
+  /api/v1/items/{id}/move:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    post:
+      tags: [items]
+      operationId: moveItem
+      x-listeners: [app, web]
+      description: "API 1.9 (CAT-090): the Move purpose. Every copy that is not former (or only copy_id) goes to the place; a new label is created."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [location]
+              properties:
+                location: { type: string }
+                copy_id: { type: string }
+      responses:
+        "200": { description: Moved, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/locations:
+    get:
+      tags: [items]
+      operationId: listLocations
+      x-listeners: [app, web]
+      description: "API 1.9 (CAT-080): every place label A–Z with its copies, and the library currency (CAT-120). No place = the apps show no location field."
+      responses:
+        "200":
+          description: Places.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  locations: { type: array, items: { $ref: "#/components/schemas/Location" } }
+                  currency: { type: string }
+    post:
+      tags: [items]
+      operationId: createLocation
+      x-listeners: [app, web]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/LocationInput" } } }
+      responses:
+        "201": { description: "Created (or the existing place with that name)", content: { application/json: { schema: { $ref: "#/components/schemas/Location" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/locations/{id}:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    patch:
+      tags: [items]
+      operationId: patchLocation
+      x-listeners: [app, web]
+      description: Rename; renaming to another place's name merges the two.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/LocationInput" } } }
+      responses:
+        "200": { description: Renamed, content: { application/json: { schema: { $ref: "#/components/schemas/Location" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [items]
+      operationId: deleteLocation
+      x-listeners: [app, web]
+      description: Only when no copy in the library is on it (409 location_in_use).
+      responses:
+        "204": { description: Deleted }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/series:
+    get:
+      tags: [items]
+      operationId: listSeries
+      x-listeners: [app, web]
+      description: "API 1.9 (CAT-100): every series A–Z with its volumes and the missing whole numbers."
+      responses:
+        "200":
+          description: Series.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  series: { type: array, items: { $ref: "#/components/schemas/Series" } }
+    patch:
+      tags: [items]
+      operationId: patchSeries
+      x-listeners: [app, web]
+      description: Rename a series on every item (merging spellings) and/or set how many volumes it has (0 = not known).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string }
+                new_name: { type: string }
+                total: { type: integer, minimum: 0 }
+      responses:
+        "200": { description: The series, content: { application/json: { schema: { $ref: "#/components/schemas/Series" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/copies/{id}:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    patch:
+      tags: [items]
+      operationId: patchCopy
+      x-listeners: [app, web]
+      parameters: [{ $ref: "#/components/parameters/IfMatch" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/CopyInput" } } }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
+        "412": { $ref: "#/components/responses/Changed" }
+  /api/v1/copies/{id}/remove:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    post:
+      tags: [items]
+      operationId: removeCopy
+      x-listeners: [app, web]
+      description: The copy left the library (sold, given away, lost, discarded) or was a mistake (delete_record) (CAT-050).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, enum: [sold, given_away, lost, discarded, delete_record] }
+                date: { type: string, format: date }
+                to: { type: string }
+                price: { type: number }
+      responses:
+        "200": { description: Done, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
+  /api/v1/history/{seq}/undo:
+    parameters:
+      - { name: seq, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [items]
+      operationId: undoChange
+      x-listeners: [app, web]
+      description: Restore the state before one change (FAM-050).
+      responses:
+        "200": { description: Restored, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
+  /api/v1/activity:
+    get:
+      tags: [items]
+      operationId: activity
+      x-listeners: [app, web]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, maximum: 200 } }
+      responses:
+        "200": { $ref: "#/components/responses/History" }
+  /api/v1/covers/{id}:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    get:
+      tags: [items]
+      operationId: getCover
+      x-listeners: [app, web]
+      parameters:
+        - { name: size, in: query, schema: { type: string, enum: [thumb, full] } }
+      responses:
+        "200": { description: JPEG, content: { image/jpeg: { schema: { type: string, format: binary } } } }
+        "404": { $ref: "#/components/responses/Error" }
+
+  /api/v1/photos/straighten:
+    post:
+      tags: [items]
+      operationId: straightenPhoto
+      x-listeners: [app, web]
+      description: "API 1.12 (ADD-155): finds the cover in a photo, undoes its perspective and crops the background, then corrects colour cast and lighting (from 0.1.0-42). Nothing is stored; the client offers the result beside the original and uploads the chosen one with PUT /items/{id}/cover."
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary } }
+          multipart/form-data: { schema: { type: object, properties: { photo: { type: string, format: binary } } } }
+      responses:
+        "200": { description: The improved cover, content: { image/jpeg: { schema: { type: string, format: binary } } } }
+        "204": { description: No cover shape found and nothing visible to correct; use the original }
+        "400": { $ref: "#/components/responses/Error" }
+
+  /api/v1/lookup:
+    get:
+      tags: [lookup]
+      operationId: lookupCode
+      x-listeners: [app, web]
+      description: Look up a scanned or typed code in the source chain (LKP-010..030). Also says whether the family has it (ADD-040).
+      parameters:
+        - { name: code, in: query, required: true, schema: { type: string, maxLength: 40 } }
+      responses:
+        "200":
+          description: Result
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/LookupResult"
+                  - type: object
+                    properties:
+                      owned: { $ref: "#/components/schemas/Ownership" }
+                      loans: { type: array, items: { $ref: "#/components/schemas/Loan" }, description: "API 1.6: open loans of the owned item (LEND-040)" }
+  /api/v1/lookup/countries:
+    get:
+      tags: [lookup]
+      operationId: lookupCountries
+      summary: Choices for "Most of my collection comes from" (LKP-020)
+      x-listeners: [web]
+      responses:
+        "200":
+          description: Countries with national sources, in routing-table order
+          content: { application/json: { schema: { type: object, properties: { countries: { type: array, items: { type: object, properties: { code: { type: string }, name: { type: string }, sources: { type: array, items: { type: string } } } } } } } } }
+  /api/v1/lookup/search:
+    get:
+      tags: [lookup]
+      operationId: lookupSearch
+      x-listeners: [app, web]
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: title, in: query, schema: { type: string } }
+        - { name: author, in: query, schema: { type: string }, description: Author, or the artist for music. }
+        - { name: year, in: query, schema: { type: integer } }
+        - { name: media, in: query, schema: { type: string, enum: [book, music, film] }, description: "Which sources are asked (CAT-020); default book." }
+        - { name: code, in: query, schema: { type: string }, description: "API 1.3 (ADD-200): barcode of the item searched for; its GS1 country's catalogues are asked, its records come first and film titles are asked in its language." }
+        - { name: country, in: query, schema: { type: string }, description: "API 1.3 (ADD-200): ISO 3166 country instead of code." }
+      responses:
+        "200":
+          description: Catalogue candidates.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  candidates: { type: array, items: { $ref: "#/components/schemas/Record" } }
+                  attempts: { type: array, items: { $ref: "#/components/schemas/Attempt" } }
+  /api/v1/lookup/catno:
+    get:
+      tags: [lookup]
+      operationId: lookupCatNo
+      x-listeners: [app, web]
+      description: Records and films by the catalogue number printed on the spine or label (ADD-140); spellings with and without spaces and hyphens are tried.
+      parameters:
+        - { name: "no", in: query, required: true, schema: { type: string, maxLength: 60 } }
+        - { name: media, in: query, schema: { type: string, enum: [music, film] } }
+      responses:
+        "200":
+          description: Lookup result, as for a code.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/LookupResult"
+                  - type: object
+                    properties:
+                      owned: { $ref: "#/components/schemas/Ownership" }
+                      loans: { type: array, items: { $ref: "#/components/schemas/Loan" }, description: "API 1.6: open loans of the owned item (LEND-040)" }
+  /api/v1/media-types:
+    get:
+      tags: [catalogue]
+      operationId: mediaTypes
+      x-listeners: [app, web]
+      description: The media types an item can have and their families (CAT-020), with the words of the per-user status for each family (CAT-130).
+      responses:
+        "200":
+          description: Types and families in display order.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  types:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name: { type: string }
+                        label: { type: string }
+                        family: { type: string, enum: [book, music, film, other] }
+                  families:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name: { type: string }
+                        label: { type: string }
+                        not_done: { type: string }
+                        partly: { type: string }
+                        done: { type: string }
+  /api/v1/check:
+    post:
+      tags: [lookup]
+      operationId: checkOwned
+      x-listeners: [app, web]
+      description: '"Check in library" (ADD-170): family items with one of the codes (same edition) or the same title (other editions).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                codes: { type: array, items: { type: string } }
+                title: { type: string }
+      responses:
+        "200":
+          description: What the family has, had or borrowed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  owned: { type: array, items: { $ref: "#/components/schemas/Owned" } }
+  /api/v1/recognize:
+    post:
+      tags: [lookup]
+      operationId: recognize
+      x-listeners: [app, web]
+      description: The NAS decides what a photo shows (barcode, printed ISBN, cover or title page); there is no mode (ADD-080).
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary } }
+          multipart/form-data:
+            schema: { type: object, properties: { photo: { type: string, format: binary } } }
+      responses:
+        "200":
+          description: Recognition and, for one code, its lookup.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  recognition: { $ref: "#/components/schemas/Recognition" }
+                  lookup: { $ref: "#/components/schemas/LookupResult" }
+                  debug:
+                    type: object
+                    description: Only in debug mode (NFR-200).
+                    properties:
+                      total_ms: { type: integer }
+                      steps: { type: array, items: { type: object } }
+                      lines: { type: array, items: { type: string } }
+
+  /api/v1/imports:
+    get:
+      tags: [import]
+      operationId: listImports
+      x-listeners: [web]
+      responses:
+        "200":
+          description: Import batches with enrichment progress, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  imports: { type: array, items: { $ref: "#/components/schemas/ImportBatch" } }
+    post:
+      tags: [import]
+      operationId: commitImport
+      x-listeners: [web]
+      description: Writes the uploaded file as one batch (IMP-040) and queues background lookups (IMP-070).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token]
+              properties:
+                token: { type: string }
+                mapping: { type: object, additionalProperties: { type: string } }
+                decisions:
+                  type: object
+                  properties:
+                    existing: { type: string, enum: [skip, copy, fill], description: "API 1.13: fill = fill the item's empty fields from the file (nothing with a value changes)" }
+                    duplicates: { type: string, enum: [copies, one] }
+                    problems: { type: string, enum: [import, skip] }
+                    accept_fixes: { type: array, items: { type: integer } }
+      responses:
+        "201":
+          description: The batch.
+          content: { application/json: { schema: { $ref: "#/components/schemas/ImportBatch" } } }
+  /api/v1/imports/files:
+    post:
+      tags: [import]
+      operationId: uploadImport
+      x-listeners: [web]
+      description: "The raw file (CSV/TSV, or XLSX from API 1.13; at most 50 MB); `name` is its file name (it also tells a Lubimyczytać file). Kept for one hour."
+      parameters: [{ name: name, in: query, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          text/csv: { schema: { type: string, format: binary } }
+          application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }
+      responses:
+        "200": { $ref: "#/components/responses/ImportPreview" }
+  /api/v1/imports/preview:
+    post:
+      tags: [import]
+      operationId: previewImport
+      x-listeners: [web]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                token: { type: string }
+                mapping: { type: object, additionalProperties: { type: string } }
+      responses:
+        "200": { $ref: "#/components/responses/ImportPreview" }
+  /api/v1/imports/{id}/undo:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    post:
+      tags: [import]
+      operationId: undoImport
+      x-listeners: [web]
+      responses:
+        "200": { description: The batch, undone., content: { application/json: { schema: { $ref: "#/components/schemas/ImportBatch" } } } }
+  /api/v1/imports/{id}/pause:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    post:
+      tags: [import]
+      operationId: pauseImport
+      x-listeners: [web]
+      responses:
+        "200": { description: The batch., content: { application/json: { schema: { $ref: "#/components/schemas/ImportBatch" } } } }
+  /api/v1/imports/{id}/resume:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    post:
+      tags: [import]
+      operationId: resumeImport
+      x-listeners: [web]
+      responses:
+        "200": { description: The batch., content: { application/json: { schema: { $ref: "#/components/schemas/ImportBatch" } } } }
+
+  /api/v1/imports/{id}/recheck:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    post:
+      tags: [import]
+      operationId: recheckImport
+      description: Owner. Runs the bad-ISBN repair again for rows imported with a bad ISBN, rows no catalogue found and rows in the report (IMP-080).
+      x-listeners: [web]
+      responses:
+        "200": { description: The batch., content: { application/json: { schema: { $ref: "#/components/schemas/ImportBatch" } } } }
+
+  /api/v1/imports/{id}/report:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    get:
+      tags: [import]
+      operationId: importReport
+      description: Owner. The bad-ISBN report (IMP-080) - ISBNs repaired by title and author, editions proposed for a valid but wrong ISBN, and rows left unresolved with the closest editions.
+      x-listeners: [web]
+      responses:
+        "200":
+          description: Report rows.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rows: { type: array, items: { $ref: "#/components/schemas/ImportRepair" } }
+
+  /api/v1/imports/{id}/report/{item}/accept:
+    parameters:
+      - { $ref: "#/components/parameters/ID" }
+      - { name: item, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [import]
+      operationId: acceptImportRepair
+      description: Owner. Takes the proposed edition (or, with isbn, one of the editions listed) as the item's ISBN, replacing a wrong one, and fills the item's missing data from it in the background (IMP-080).
+      x-listeners: [web]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, properties: { isbn: { type: string } } }
+      responses:
+        "200": { description: The report row., content: { application/json: { schema: { $ref: "#/components/schemas/ImportRepair" } } } }
+
+  /api/v1/admin/cover-fetch:
+    get:
+      tags: [covers]
+      operationId: coverFetchStatus
+      description: Owner. Items without a cover and the current or last "Fetch missing covers" run (LKP-160).
+      x-listeners: [web]
+      responses:
+        "200": { description: Status., content: { application/json: { schema: { $ref: "#/components/schemas/CoverFetchStatus" } } } }
+    post:
+      tags: [covers]
+      operationId: coverFetchStart
+      description: Owner. Starts a slow background run; only one at a time.
+      x-listeners: [web]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                media_type: { type: string }
+                added_after: { type: string, format: date }
+                added_before: { type: string, format: date }
+                include_checked: { type: boolean }
+                pace_seconds: { type: integer, minimum: 10, maximum: 3600, default: 60 }
+      responses:
+        "201": { description: The run., content: { application/json: { schema: { $ref: "#/components/schemas/CoverFetchRun" } } } }
+  /api/v1/admin/cover-fetch/pause:
+    post:
+      tags: [covers]
+      operationId: coverFetchPause
+      x-listeners: [web]
+      responses:
+        "200": { description: The run., content: { application/json: { schema: { $ref: "#/components/schemas/CoverFetchRun" } } } }
+  /api/v1/admin/cover-fetch/resume:
+    post:
+      tags: [covers]
+      operationId: coverFetchResume
+      x-listeners: [web]
+      responses:
+        "200": { description: The run., content: { application/json: { schema: { $ref: "#/components/schemas/CoverFetchRun" } } } }
+  /api/v1/admin/cover-fetch/cancel:
+    post:
+      tags: [covers]
+      operationId: coverFetchCancel
+      x-listeners: [web]
+      responses:
+        "200": { description: The run., content: { application/json: { schema: { $ref: "#/components/schemas/CoverFetchRun" } } } }
+  /api/v1/admin/recheck:
+    get:
+      tags: [covers]
+      operationId: recheckStatus
+      description: "API 1.5 (LKP-180): owner. The current or last \"Check catalogues again\" run and the results of its items other than unchanged (newest first, at most 500)."
+      x-listeners: [web]
+      responses:
+        "200": { description: Status., content: { application/json: { schema: { $ref: "#/components/schemas/RecheckStatus" } } } }
+    post:
+      tags: [covers]
+      operationId: recheckStart
+      description: "API 1.5 (LKP-180): owner. Starts a slow background re-lookup of items already in the library; only one at a time. append fills empty fields only; overwrite lets the catalogue's values replace the item's catalogue fields. Notes, copies, marks, media type and an existing cover are never changed."
+      x-listeners: [web]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mode: { type: string, enum: [append, overwrite], default: append }
+                scope: { type: string, enum: [all, filter, selected], default: all }
+                filter:
+                  type: object
+                  description: The library list's filter (scope filter).
+                  properties:
+                    q: { type: string }
+                    media: { type: string }
+                    status: { type: string }
+                    location: { type: string, description: "API 1.9" }
+                    series: { type: string, description: "API 1.9" }
+                item_ids: { type: array, maxItems: 10000, items: { type: string }, description: "scope selected" }
+                pace_seconds: { type: integer, minimum: 10, maximum: 3600, default: 60 }
+      responses:
+        "201": { description: The run., content: { application/json: { schema: { $ref: "#/components/schemas/RecheckRun" } } } }
+  /api/v1/admin/recheck/pause:
+    post:
+      tags: [covers]
+      operationId: recheckPause
+      x-listeners: [web]
+      responses:
+        "200": { description: The run., content: { application/json: { schema: { $ref: "#/components/schemas/RecheckRun" } } } }
+  /api/v1/admin/recheck/resume:
+    post:
+      tags: [covers]
+      operationId: recheckResume
+      x-listeners: [web]
+      responses:
+        "200": { description: The run., content: { application/json: { schema: { $ref: "#/components/schemas/RecheckRun" } } } }
+  /api/v1/admin/recheck/cancel:
+    post:
+      tags: [covers]
+      operationId: recheckCancel
+      x-listeners: [web]
+      responses:
+        "200": { description: The run., content: { application/json: { schema: { $ref: "#/components/schemas/RecheckRun" } } } }
+
+  /api/v1/sources:
+    get:
+      tags: [sources]
+      operationId: listSources
+      x-listeners: [app, web]
+      responses:
+        "200": { $ref: "#/components/responses/Sources" }
+  /api/v1/sources/order:
+    put:
+      tags: [sources]
+      operationId: putSourceOrder
+      description: Owner. Sets the owner's order of sources (Settings → Sources, up/down arrows) - every source once; an empty list goes back to the automatic order. Routing still picks which sources a code is asked at; this order decides which of them come first (whose data wins, search result order).
+      x-listeners: [web]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [order], properties: { order: { type: array, items: { type: string } } } }
+      responses:
+        "200": { $ref: "#/components/responses/Sources" }
+  /api/v1/sources/{id}:
+    parameters: [{ $ref: "#/components/parameters/SourceID" }]
+    patch:
+      tags: [sources]
+      operationId: patchSource
+      x-listeners: [web]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                enabled: { type: boolean }
+                budget: { type: integer, minimum: 0, description: Daily budget; never above the free limit. }
+      responses:
+        "200": { $ref: "#/components/responses/Sources" }
+  /api/v1/sources/{id}/credential:
+    parameters: [{ $ref: "#/components/parameters/SourceID" }]
+    put:
+      tags: [sources]
+      operationId: putCredential
+      x-listeners: [web]
+      description: Store an API key or token, sealed on the NAS; it is never returned, only a hint (LKP-070).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [secret], properties: { secret: { type: string } } }
+      responses:
+        "200": { $ref: "#/components/responses/Sources" }
+  /api/v1/sources/{id}/test:
+    parameters: [{ $ref: "#/components/parameters/SourceID" }]
+    post:
+      tags: [sources]
+      operationId: testSource
+      x-listeners: [web]
+      responses:
+        "200":
+          description: Plain-language result of one test call.
+          content:
+            application/json:
+              schema: { type: object, properties: { result: { type: string }, tested_at: { type: string, format: date-time } } }
+
+  /api/v1/settings/{section}:
+    parameters:
+      - { name: section, in: path, required: true, schema: { type: string, enum: [connection, region, offline, wishlist, debug, backup, lending] } }
+    get:
+      tags: [settings]
+      operationId: getSettings
+      x-listeners: [web]
+      responses:
+        "200": { description: The section, content: { application/json: { schema: { $ref: "#/components/schemas/SettingsSection" } } } }
+    put:
+      tags: [settings]
+      operationId: putSettings
+      x-listeners: [web]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SettingsSection" } } }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/SettingsSection" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/connection/detect-fingerprint:
+    post:
+      tags: [settings]
+      operationId: detectFingerprint
+      x-listeners: [web]
+      description: Connect to the configured app address and port and read the certificate's SHA-256 fingerprint (ACC-090).
+      responses:
+        "200":
+          description: Fingerprint (not saved yet).
+          content: { application/json: { schema: { type: object, properties: { cert_fingerprint: { type: string, description: read from the local address }, remote_check: { type: string, enum: [same, different, unreachable], description: "only when a remote address is set; unreachable is normal when the router cannot reach its own public address" } } } } }
+
+  /api/v1/backups:
+    get:
+      tags: [settings]
+      operationId: listBackups
+      x-listeners: [web]
+      description: "API 1.4 (EXP-070): the database copies in backups/, newest first, and the backup status. SynLibris never deletes a copy."
+      responses:
+        "200": { description: Snapshots, content: { application/json: { schema: { type: object, properties: { backups: { type: array, items: { $ref: "#/components/schemas/Backup" } }, status: { $ref: "#/components/schemas/BackupStatus" } } } } } }
+    post:
+      tags: [settings]
+      operationId: makeBackup
+      x-listeners: [web]
+      description: "API 1.4 (EXP-070): make a checked snapshot now (reason manual)."
+      responses:
+        "201": { description: The new snapshot, content: { application/json: { schema: { $ref: "#/components/schemas/Backup" } } } }
+        "500": { $ref: "#/components/responses/Error" }
+
+  /api/v1/export:
+    post:
+      tags: [settings]
+      operationId: exportFile
+      x-listeners: [web]
+      description: "API 1.8 (EXP-010..050, EXP-140, EXP-150): the whole library as a download, for the owner's web UI only (no export through the app or for scripts). json = zip with library.json, history.ndjson, schema.json and README.txt; csv and xlsx = one row per copy; goodreads and storygraph (Goodreads' export columns, which The StoryGraph also imports; NAS 0.1.0-40), mylibrary, mylibrary-pl (books) and libib = other apps' CSV columns. api_keys puts the API keys in plain text into library.json."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [format]
+              properties:
+                format: { type: string, enum: [json, csv, xlsx, goodreads, storygraph, mylibrary, mylibrary-pl, libib] }
+                api_keys: { type: boolean }
+      responses:
+        "200":
+          description: The file (Content-Disposition attachment)
+          content:
+            application/zip: { schema: { type: string, format: binary } }
+            text/csv: { schema: { type: string } }
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/export/import:
+    post:
+      tags: [settings]
+      operationId: importExport
+      x-listeners: [web]
+      description: "API 1.8 (EXP-120): a SynLibris export (the zip or library.json, up to 200 MB) as the body. With dry_run=1 only what it holds and whether the library is empty; otherwise it is loaded into the library, which must be empty (409 library_not_empty)."
+      parameters:
+        - { name: dry_run, in: query, schema: { type: string, enum: ["1"] } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream: { schema: { type: string, format: binary } }
+      responses:
+        "200": { description: What the export holds and whether it was imported, content: { application/json: { schema: { $ref: "#/components/schemas/ExportCheck" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/library/clear:
+    post:
+      tags: [settings]
+      operationId: clearLibrary
+      x-listeners: [web]
+      description: "API 1.8 (EXP-130): Clear all data. A checked copy (reason before-clear) is made first; then items, copies, people, locations, marks, friends, loans, wishlists, history, import batches, runs and shared lists are deleted. Accounts, phones, settings and API keys stay."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [confirm], properties: { confirm: { type: string, enum: [DELETE] } } }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [backup, contents]
+                properties:
+                  backup: { type: string }
+                  contents: { $ref: "#/components/schemas/ExportContents" }
+        "400": { $ref: "#/components/responses/Error" }
+
+  /api/v1/reports/{name}:
+    get:
+      tags: [items]
+      operationId: getReport
+      x-listeners: [web]
+      description: "API 1.14 (SRCH-060..100): one report of the web UI's Reports page, owner only; format csv or xlsx downloads it."
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string, enum: [lent_out, borrowed, friends, genre, year, language, media, missing, added, location, people, value] } }
+        - { name: media, in: query, schema: { type: string }, description: "A media type or family:<name>." }
+        - { name: status, in: query, schema: { type: string }, description: "As the item list; default current." }
+        - { name: format, in: query, schema: { type: string, enum: [json, csv, xlsx] } }
+      responses:
+        "200":
+          description: The report, or the file.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [name, title, columns, rows, total]
+                properties:
+                  name: { type: string }
+                  title: { type: string }
+                  columns: { type: array, items: { type: object, properties: { key: { type: string }, label: { type: string }, kind: { type: string, enum: [text, count, date, money] } } } }
+                  rows: { type: array, items: { type: object } }
+                  total: { type: integer }
+                  currency: { type: string }
+                  note: { type: string }
+            text/csv: {}
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: {}
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+
+  /api/v1/debug/photos:
+    get:
+      tags: [settings]
+      operationId: listDebugPhotos
+      x-listeners: [web]
+      description: "Debug mode (NFR-200, test builds only): the newest 100 recognised photos with timings, OCR lines and outcome."
+      responses:
+        "200": { description: Records, newest first, content: { application/json: { schema: { type: object, properties: { enabled: { type: boolean }, records: { type: array, items: { type: object } } } } } } }
+    delete:
+      tags: [settings]
+      operationId: clearDebugPhotos
+      x-listeners: [web]
+      responses:
+        "200": { description: All debug photos removed, content: { application/json: { schema: { type: object, properties: { removed: { type: integer } } } } } }
+  /api/v1/debug/photos/{id}:
+    get:
+      tags: [settings]
+      operationId: debugPhoto
+      x-listeners: [web]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: The photo, content: { image/jpeg: { schema: { type: string, format: binary } } } }
+        "404": { $ref: "#/components/responses/Error" }
+
+  /api/v1/users:
+    get:
+      tags: [users]
+      operationId: listUsers
+      x-listeners: [web]
+      responses:
+        "200":
+          description: The owner and family members (guest accounts were withdrawn in API 1.6).
+          content: { application/json: { schema: { type: object, properties: { users: { type: array, items: { $ref: "#/components/schemas/User" } } } } } }
+    post:
+      tags: [users]
+      operationId: createUser
+      x-listeners: [web]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/UserInput" } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
+  /api/v1/users/{id}:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    patch:
+      tags: [users]
+      operationId: patchUser
+      x-listeners: [web]
+      description: Name, email and phone only; the role of an account cannot be changed.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/UserInput" } } }
+      responses:
+        "204": { description: Saved }
+    delete:
+      tags: [users]
+      operationId: deleteUser
+      x-listeners: [web]
+      description: Removes the family member and unpairs their phones (ACC-040).
+      responses:
+        "204": { description: Removed }
+  /api/v1/users/{id}/pairing-codes:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    post:
+      tags: [users]
+      operationId: createPairingCode
+      x-listeners: [web]
+      description: One-time pairing QR, valid 10 minutes (ACC-050).
+      responses:
+        "201":
+          description: QR payload and PNG.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  expires_at: { type: string, format: date-time }
+                  payload: { $ref: "#/components/schemas/PairingPayload" }
+                  qr_png: { type: string, description: data URL }
+  /api/v1/users/{id}/devices:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    delete:
+      tags: [users]
+      operationId: unpairUser
+      x-listeners: [web]
+      responses:
+        "200": { description: Count of unpaired phones, content: { application/json: { schema: { type: object, properties: { unpaired: { type: integer } } } } } }
+  /api/v1/devices:
+    get:
+      tags: [users]
+      operationId: listDevices
+      x-listeners: [web]
+      responses:
+        "200":
+          description: Paired phones.
+          content: { application/json: { schema: { type: object, properties: { devices: { type: array, items: { $ref: "#/components/schemas/Device" } } } } } }
+  /api/v1/devices/self:
+    delete:
+      tags: [users]
+      operationId: unpairSelf
+      x-listeners: [app]
+      responses:
+        "204": { description: This phone is unpaired }
+  /api/v1/devices/{id}:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    delete:
+      tags: [users]
+      operationId: unpairDevice
+      x-listeners: [web]
+      responses:
+        "204": { description: Unpaired }
+
+  /api/v1/shares:
+    get:
+      tags: [shares]
+      operationId: listShares
+      summary: Active shared lists (SHARE-040); the person's own, or all for the owner
+      x-listeners: [app, web]
+      responses:
+        "200":
+          description: Valid shares; enabled tells whether new ones can be made
+          content: { application/json: { schema: { type: object, properties: { enabled: { type: boolean }, shares: { type: array, items: { $ref: "#/components/schemas/Share" } } } } } }
+    post:
+      tags: [shares]
+      operationId: createShare
+      summary: Create a shared list (SHARE-010, SHARE-020). Only the phone shows it, as a QR image (SHARE-040); a library link is never returned as text, a wishlist link is, for Copy link (SHARE-045).
+      x-listeners: [app]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind: { type: string, enum: [library, wishlist], default: library }
+                validity: { type: string, enum: ["2h", evening, "1d", "7d", "30d", "60d"], description: "Library: 2h, evening, 1d, 7d, 30d (empty: the saved default). Wishlist: 1d, 7d, 30d, 60d (empty: 30d)." }
+                utc_offset_minutes: { type: integer, description: "Phone's offset from UTC; the evening ends at the phone's midnight" }
+                options: { $ref: "#/components/schemas/ShareOptions" }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { type: object, properties: { share: { $ref: "#/components/schemas/Share" }, qr_png: { type: string, format: byte }, link: { type: string, description: "API 1.7: wishlists only, for Copy link (SHARE-045)" } } } } }
+        "409": { description: "Shared lists are off, or no address set" }
+  /api/v1/shares/defaults:
+    get:
+      tags: [shares]
+      operationId: getShareDefaults
+      summary: The person's saved presentation defaults (SHARE-030)
+      x-listeners: [app]
+      responses:
+        "200": { description: Defaults, content: { application/json: { schema: { $ref: "#/components/schemas/ShareOptions" } } } }
+    put:
+      tags: [shares]
+      operationId: putShareDefaults
+      x-listeners: [app]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ShareOptions" } } } }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/ShareOptions" } } } }
+  /api/v1/shares/{id}:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    delete:
+      tags: [shares]
+      operationId: revokeShare
+      summary: Stop sharing at once (SHARE-020); own shares, or any for the owner
+      x-listeners: [app, web]
+      responses:
+        "204": { description: Stopped }
+  /api/v1/wishlist:
+    get:
+      tags: [wishlist]
+      operationId: listWishes
+      summary: The caller's own wishlist (WISH-010); nobody else's, the owner's neither. state=closed lists got and removed entries.
+      x-listeners: [app, web]
+      parameters:
+        - { name: state, in: query, schema: { type: string, enum: [open, closed], default: open } }
+      responses:
+        "200":
+          description: Entries; open ones by priority, then newest
+          content: { application/json: { schema: { type: object, properties: { entries: { type: array, items: { $ref: "#/components/schemas/Wish" } } } } } }
+    post:
+      tags: [wishlist]
+      operationId: addWish
+      summary: Put a specific item on the caller's wishlist (WISH-010), with the record a scan or search found
+      x-listeners: [app, web]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/WishInput" } } }
+      responses:
+        "201": { description: Added, content: { application/json: { schema: { $ref: "#/components/schemas/Wish" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { description: "already_wished: the same edition is already on the list" }
+  /api/v1/wishlist/{id}:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    get:
+      tags: [wishlist]
+      operationId: getWish
+      x-listeners: [app, web]
+      responses:
+        "200": { description: The entry, content: { application/json: { schema: { $ref: "#/components/schemas/Wish" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      tags: [wishlist]
+      operationId: patchWish
+      x-listeners: [app, web]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                priority: { type: integer, minimum: 1, maximum: 3 }
+                note: { type: string, description: Shown to givers on a shared wishlist }
+                where_seen: { type: string }
+                price: { type: string }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/Wish" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/wishlist/{id}/close:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    post:
+      tags: [wishlist]
+      operationId: closeWish
+      summary: Take an entry off the list, as got (also without adding it to the library) or removed
+      x-listeners: [app, web]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: false, required: [reason], properties: { reason: { type: string, enum: [got, removed] } } } } }
+      responses:
+        "200": { description: Closed, content: { application/json: { schema: { $ref: "#/components/schemas/Wish" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/wishlist/{id}/restore:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    post:
+      tags: [wishlist]
+      operationId: restoreWish
+      summary: Put a closed entry back on the list (WISH-040)
+      x-listeners: [app, web]
+      responses:
+        "200": { description: Back on the list, content: { application/json: { schema: { $ref: "#/components/schemas/Wish" } } } }
+        "409": { description: "already_wished" }
+  /api/v1/wishlist/{id}/to-library:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    post:
+      tags: [wishlist]
+      operationId: wishToLibrary
+      summary: Add the wished item to the library (a new item, or another copy of the edition the family has) and close the entry as got
+      x-listeners: [app, web]
+      responses:
+        "201": { description: In the library, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
+        "409": { description: "closed: the entry is no longer on the list" }
+  /api/v1/wishlist/{id}/cover:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    get:
+      tags: [wishlist]
+      operationId: wishCover
+      x-listeners: [app, web]
+      parameters:
+        - { name: size, in: query, schema: { type: string, enum: [thumb] } }
+      responses:
+        "200": { description: JPEG, content: { image/jpeg: {} } }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/friends:
+    get:
+      tags: [lending]
+      operationId: listFriends
+      summary: The family's friends list (LEND-010); with q, names starting with it first, then most recently used
+      x-listeners: [app, web]
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer } }
+      responses:
+        "200":
+          description: Friends
+          content: { application/json: { schema: { type: object, properties: { friends: { type: array, items: { $ref: "#/components/schemas/Friend" } } } } } }
+    post:
+      tags: [lending]
+      operationId: createFriend
+      x-listeners: [app, web]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/FriendInput" } } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Friend" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/friends/{id}:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    get:
+      tags: [lending]
+      operationId: getFriend
+      summary: A friend's page (LEND-020) - what they have from us, what we have from them, history
+      x-listeners: [app, web]
+      responses:
+        "200":
+          description: The page
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  friend: { $ref: "#/components/schemas/Friend" }
+                  has_from_us: { type: array, items: { $ref: "#/components/schemas/Loan" } }
+                  we_have: { type: array, items: { $ref: "#/components/schemas/Loan" } }
+                  history: { type: array, items: { $ref: "#/components/schemas/Loan" } }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      tags: [lending]
+      operationId: patchFriend
+      x-listeners: [app, web]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/FriendInput" } } } }
+      responses:
+        "200": { description: Changed, content: { application/json: { schema: { $ref: "#/components/schemas/Friend" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [lending]
+      operationId: deleteFriend
+      summary: Deletes name and contact details; history stays as "deleted contact" (LEND-020). Refused while a loan is open.
+      x-listeners: [app, web]
+      responses:
+        "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/loans:
+    get:
+      tags: [lending]
+      operationId: listLoans
+      summary: Loans (LEND-070); open ones overdue first, then by return date
+      x-listeners: [app, web]
+      parameters:
+        - { name: direction, in: query, schema: { type: string, enum: [out, in] } }
+        - { name: state, in: query, schema: { type: string, enum: [open, due, overdue, returned, all], default: open } }
+        - { name: friend_id, in: query, schema: { type: string } }
+        - { name: item_id, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Loans
+          content: { application/json: { schema: { type: object, properties: { loans: { type: array, items: { $ref: "#/components/schemas/Loan" } } } } } }
+    post:
+      tags: [lending]
+      operationId: createLoan
+      summary: Lend a copy out (LEND-030) or record a borrowed one (LEND-050)
+      x-listeners: [app, web]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [direction]
+              properties:
+                direction: { type: string, enum: [out, in] }
+                item_id: { type: string, description: "out: a copy at home is chosen; in: a borrowed copy is added unless one without a loan exists" }
+                copy_id: { type: string }
+                friend_id: { type: string }
+                friend: { $ref: "#/components/schemas/FriendInput" }
+                due: { type: string, description: "2w, 1m, 3m, none or YYYY-MM-DD; empty = the family default" }
+                note: { type: string }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Loan" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/loans/due:
+    get:
+      tags: [lending]
+      operationId: dueLoans
+      summary: The "Due soon / overdue" card (LEND-080), worded on the NAS
+      x-listeners: [app, web]
+      responses:
+        "200":
+          description: Due soon and overdue loans
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  due_soon: { type: array, items: { $ref: "#/components/schemas/LoanNotice" } }
+                  overdue: { type: array, items: { $ref: "#/components/schemas/LoanNotice" } }
+                  overdue_count: { type: integer }
+  /api/v1/loans/defaults:
+    get:
+      tags: [lending]
+      operationId: loanDefaults
+      summary: The family-wide default period and the periods to offer (LEND-030)
+      x-listeners: [app, web]
+      responses:
+        "200":
+          description: Defaults
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  default_period: { type: string, enum: ["2w", "1m", "3m"] }
+                  due_soon_days: { type: integer }
+                  periods: { type: array, items: { type: string } }
+  /api/v1/loans/{id}:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    get:
+      tags: [lending]
+      operationId: getLoan
+      x-listeners: [app, web]
+      responses:
+        "200": { description: The loan, content: { application/json: { schema: { $ref: "#/components/schemas/Loan" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      tags: [lending]
+      operationId: patchLoan
+      summary: Change the return date, the reminder rule or the note (LEND-060, LEND-080)
+      x-listeners: [app, web]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                due: { type: string, description: "2w, 1m, 3m, none or YYYY-MM-DD from today" }
+                reminders: { type: boolean }
+                due_soon_days: { type: integer, minimum: 0, maximum: 30 }
+                note: { type: string }
+      responses:
+        "200": { description: Changed, content: { application/json: { schema: { $ref: "#/components/schemas/Loan" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/loans/{id}/return:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    post:
+      tags: [lending]
+      operationId: returnLoan
+      summary: Returned (LEND-040); a borrowed copy goes back to its owner and becomes former (LEND-050)
+      x-listeners: [app, web]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, properties: { condition: { type: string, enum: [poor, average, good, excellent, new] } } }
+      responses:
+        "200": { description: Closed, content: { application/json: { schema: { $ref: "#/components/schemas/Loan" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/loans/{id}/extend:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    post:
+      tags: [lending]
+      operationId: extendLoan
+      summary: Extend (LEND-060) by a period from the current date (or today once passed), or to a date
+      x-listeners: [app, web]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, properties: { by: { type: string, enum: ["2w", "1m", "3m"], default: "2w" }, date: { type: string } } }
+      responses:
+        "200": { description: Extended, content: { application/json: { schema: { $ref: "#/components/schemas/Loan" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/loans/{id}/text:
+    parameters: [{ $ref: "#/components/parameters/ID" }]
+    post:
+      tags: [lending]
+      operationId: loanText
+      summary: Prepared text to copy (LEND-090), with the friend's contact as plain text. remind also records when it was prepared. SynLibris sends nothing.
+      x-listeners: [app, web]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, properties: { kind: { type: string, enum: [remind, lend], default: remind } } }
+      responses:
+        "200":
+          description: The text
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  text: { type: string }
+                  friend: { type: string }
+                  phone: { type: string }
+                  email: { type: string }
+                  channel: { type: string, enum: [sms, email] }
+                  mailto: { type: string, description: "web UI only" }
+        "400": { $ref: "#/components/responses/Error" }
+
+components:
+  securitySchemes:
+    device:
+      type: http
+      scheme: bearer
+      description: Device token from pairing (app listener only).
+    session:
+      type: apiKey
+      in: cookie
+      name: synlibris_session
+      description: Owner session (web listener only); also send X-CSRF-Token on changes. Sessions signed in over plain HTTP at home use the cookie `synlibris_session_http` instead (WEB-010).
+  parameters:
+    ID: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    SourceID: { name: id, in: path, required: true, schema: { type: string, enum: [bn, eisbn, dnb, bnf, openlibrary, googlebooks] } }
+    IdempotencyKey: { name: Idempotency-Key, in: header, schema: { type: string, maxLength: 200 } }
+    IfMatch: { name: If-Match, in: header, required: true, schema: { type: string }, description: 'ETag such as "v3", or * to overwrite.' }
+  responses:
+    ImportPreview:
+      description: Detected format and mapping, the first 10 rows as they will be imported, and the dry-run groups (IMP-020, IMP-030).
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              token: { type: string }
+              file_name: { type: string }
+              format: { type: string, enum: [synlibris, mylibrary, goodreads, storygraph, lubimyczytac, libib, csv], description: "API 1.13 added synlibris, storygraph, lubimyczytac and libib" }
+              header: { type: array, items: { type: string } }
+              mapping: { type: object, additionalProperties: { type: string } }
+              fields: { type: array, items: { type: string } }
+              total: { type: integer }
+              rows: { type: array, items: { type: object } }
+              new: { type: integer }
+              no_isbn: { type: integer }
+              existing: { type: array, items: { type: object } }
+              duplicates: { type: array, items: { type: array, items: { type: integer } } }
+              problems: { type: array, items: { type: object } }
+              skipped:
+                type: array
+                description: "API 1.13: rows not imported: to_read (on a want-to-read shelf, not owned) or game (Libib)"
+                items: { type: object, properties: { row: { type: integer }, title: { type: string }, reason: { type: string, enum: [to_read, game] } } }
+              loans: { type: integer, description: "API 1.13: lent or borrowed copies in the file; their loans are recreated, friends added by name" }
+    Error:
+      description: Error with a plain-language message.
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Changed:
+      description: Someone else changed the record (details.changed_by, changed_at, version).
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    History:
+      description: Change log entries, newest first.
+      content: { application/json: { schema: { type: object, properties: { entries: { type: array, items: { $ref: "#/components/schemas/Change" } } } } } }
+    Sources:
+      description: Sources; keys are never returned.
+      content: { application/json: { schema: { type: object, properties: { sources: { type: array, description: "In effective order (the owner's order when set).", items: { $ref: "#/components/schemas/Source" } }, custom_order: { type: boolean, description: The owner has set an order. } } } } }
+  schemas:
+    CoverFetchRun:
+      type: object
+      properties:
+        id: { type: string }
+        state: { type: string, enum: [running, paused, cancelled, done] }
+        options: { type: object }
+        total: { type: integer }
+        checked: { type: integer }
+        found: { type: integer }
+        found_by: { type: object, additionalProperties: { type: integer } }
+        skipped: { type: object, additionalProperties: { type: string } }
+        still_missing: { type: integer }
+        eta_seconds: { type: integer }
+        started_at: { type: string }
+        updated_at: { type: string }
+        finished_at: { type: string }
+    CoverFetchStatus:
+      type: object
+      properties:
+        missing: { type: integer }
+        run: { $ref: "#/components/schemas/CoverFetchRun" }
+    RecheckRun:
+      type: object
+      properties:
+        id: { type: string }
+        state: { type: string, enum: [running, paused, cancelled, done] }
+        mode: { type: string, enum: [append, overwrite] }
+        scope: { type: string, enum: [all, filter, selected] }
+        scope_note: { type: string }
+        pace_seconds: { type: integer }
+        total: { type: integer }
+        checked: { type: integer }
+        counts: { type: object, additionalProperties: { type: integer }, description: "updated, unchanged, not_found, no_code, other_item, postponed, deleted" }
+        waiting: { type: boolean, description: The current item waits an hour for a source that is skipped for now. }
+        eta_seconds: { type: integer }
+        started_at: { type: string }
+        updated_at: { type: string }
+        finished_at: { type: string }
+    RecheckStatus:
+      type: object
+      properties:
+        items: { type: integer }
+        run: { $ref: "#/components/schemas/RecheckRun" }
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              item_id: { type: string }
+              title: { type: string }
+              result: { type: string }
+              fields: { type: array, items: { type: string } }
+              source: { type: string }
+              checked_at: { type: string }
+    CoverLicence:
+      type: object
+      description: Cover licence notes (LKP-150), shown on the Details page.
+      properties:
+        source: { type: string }
+        source_url: { type: string, description: The source's record of the item }
+        image_url: { type: string, description: "API 1.10 (LKP-150): the image the cover was downloaded from" }
+        fetched_at: { type: string }
+        class: { type: string, enum: [own, private, cached, cached-no-share, open, unknown] }
+        note: { type: string }
+        px: { type: integer, description: "0.1.0-43: long side of the stored cover in pixels (absent until measured); below 400 the cover is small and Fetch missing covers looks for a bigger one" }
+    ImportRepair:
+      type: object
+      properties:
+        row: { type: integer }
+        item_id: { type: string }
+        title: { type: string }
+        authors: { type: string }
+        outcome: { type: string, enum: [repaired, proposed, unresolved] }
+        problem: { type: string, enum: [mistyped, unreadable, unknown, other_book] }
+        imported: { type: string, description: The ISBN as imported. }
+        isbn: { type: string, description: The edition found (repaired or proposed). }
+        source: { type: string }
+        how: { type: string, enum: [typo_fix, close_isbn, year_publisher, only_edition, accepted] }
+        catalogue_title: { type: string, description: "other_book: what the imported ISBN is in the catalogues." }
+        candidates:
+          type: array
+          items:
+            type: object
+            properties:
+              isbn: { type: string }
+              title: { type: string }
+              authors: { type: string }
+              publisher: { type: string }
+              year: { type: integer }
+              source: { type: string }
+    ImportBatch:
+      type: object
+      properties:
+        id: { type: string }
+        file_name: { type: string }
+        format: { type: string }
+        rows: { type: integer }
+        items: { type: integer }
+        copies: { type: integer }
+        filled: { type: integer, description: "API 1.13: items already in the library whose empty fields the file filled" }
+        loans: { type: integer, description: "API 1.13: loans recreated from the file (removed by Undo with the friends the import added)" }
+        skipped: { type: integer, description: "API 1.13: rows left out (want-to-read books, Libib's games)" }
+        state: { type: string, enum: [running, paused, done, undone] }
+        created_at: { type: string }
+        undo_until: { type: string }
+        undone_at: { type: string }
+        checked: { type: integer }
+        found: { type: integer }
+        not_found: { type: integer }
+        no_code: { type: integer }
+        postponed: { type: integer }
+        covers: { type: integer }
+        waiting: { type: integer }
+        repaired: { type: integer, description: Bad ISBNs replaced by the edition found by title and author (IMP-080). }
+        bad_isbn: { type: integer, description: Bad ISBNs left for the owner (the report). }
+        sources: { type: object, additionalProperties: { type: integer } }
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        details: { type: object }
+    Version:
+      type: object
+      properties:
+        api_version: { type: string }
+        oldest_compatible_api_version: { type: string }
+        package_version: { type: string }
+        test_build: { type: boolean, description: "present (true) only on test builds, which have debug mode (NFR-200)" }
+        web_plain_http: { type: boolean, description: "present (true) only when the owner allowed the web UI over plain HTTP at home (WEB-010); otherwise the web UI switches to HTTPS" }
+    Health:
+      type: object
+      properties:
+        status: { type: string, enum: [ok, warning, error] }
+        version: { type: string }
+        api_version: { type: string }
+        database: { type: string }
+        disk_free_mb: { type: integer }
+        last_backup: { type: string, description: time of the newest checked backup }
+        backup: { $ref: "#/components/schemas/BackupStatus" }
+        jobs_queued: { type: integer }
+        jobs_failed: { type: integer }
+        sources: { type: object, additionalProperties: { type: string } }
+        warnings: { type: array, items: { type: string } }
+        uptime_seconds: { type: integer }
+    ExportContents:
+      type: object
+      properties:
+        items: { type: integer }
+        copies: { type: integer }
+        friends: { type: integer }
+        loans: { type: integer }
+        wishes: { type: integer }
+        changes: { type: integer }
+        api_keys: { type: boolean }
+        deleted_items: { type: integer }
+        accounts: { type: integer }
+    ExportCheck:
+      type: object
+      required: [contents, library_empty, imported]
+      properties:
+        contents: { $ref: "#/components/schemas/ExportContents" }
+        exported_at: { type: string }
+        app_version: { type: string }
+        library_empty: { type: boolean }
+        imported: { type: boolean }
+        api_keys_imported: { type: integer }
+    Backup:
+      type: object
+      description: "A database snapshot in the shared folder's backups/ (EXP-070)."
+      properties:
+        name: { type: string }
+        reason: { type: string, enum: [daily, preupgrade, manual, before-restore, nightly], description: "daily = the copy for Hyper Backup (synlibris-hyperbackup.db, replaced every day); nightly only in files left by 0.1.0-27" }
+        created_at: { type: string, format: date-time }
+        size: { type: integer }
+        items: { type: integer }
+        schema_version: { type: integer }
+        app_version: { type: string }
+        integrity: { type: string, description: "ok, failed: …, or empty for an unchecked snapshot from before 0.1.0-27" }
+        sha256: { type: string }
+    BackupStatus:
+      type: object
+      properties:
+        last_good: { $ref: "#/components/schemas/Backup" }
+        last_failed: { $ref: "#/components/schemas/Backup" }
+        warning: { type: string }
+        next_copy: { type: string, format: date-time, description: next refresh of the copy for Hyper Backup }
+        copy_time: { type: string, description: "HH:MM, NAS local time (Settings → Backups)" }
+    Role: { type: string, enum: [owner, member] }
+    MediaType: { type: string, enum: [book, comic, periodical, cd, vinyl, cassette, vhs, vcd, dvd, bluray, box, game, other] }
+    User:
+      type: object
+      properties:
+        id: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        name: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        created_at: { type: string }
+        devices: { type: integer }
+    UserInput:
+      type: object
+      additionalProperties: false
+      properties:
+        role: { type: string, enum: [member], description: optional; every new account is a family member }
+        name: { type: string }
+        email: { type: string }
+        phone: { type: string }
+    Device:
+      type: object
+      properties:
+        id: { type: string }
+        user_id: { type: string }
+        user_name: { type: string }
+        name: { type: string }
+        paired_at: { type: string }
+        last_used_at: { type: string }
+    PairingPayload:
+      type: object
+      description: 'The QR text is "synlibris:" + base64url(JSON of this object).'
+      properties:
+        v: { type: integer, const: 2 }
+        url: { type: string, description: "https://address:port on the home network (local)" }
+        remote_url: { type: string, description: "https://address:port away from home; the app uses it only when url cannot be reached" }
+        share_port: { type: integer }
+        fp: { type: string, description: SHA-256 certificate fingerprint to pin }
+        code: { type: string }
+    Counts:
+      type: object
+      properties:
+        items: { type: integer }
+        copies: { type: integer }
+        lent_out: { type: integer }
+        borrowed: { type: integer }
+    Summary:
+      type: object
+      properties:
+        id: { type: string }
+        media_type: { $ref: "#/components/schemas/MediaType" }
+        title: { type: string }
+        subtitle: { type: string }
+        people: { type: string }
+        published_year: { type: integer }
+        publisher: { type: string }
+        has_cover: { type: boolean }
+        copies: { type: integer }
+        statuses: { type: array, items: { $ref: "#/components/schemas/CopyStatus" } }
+        never_expose: { type: boolean }
+        favourite: { type: boolean }
+        read_status: { type: string }
+        series_name: { type: string }
+        series_number: { type: string }
+    ValueSum:
+      type: object
+      description: "API 1.9 (CAT-120): entered values of the listed copies (first page only)."
+      properties:
+        total: { type: number }
+        with_value: { type: integer }
+        copies: { type: integer }
+        currency: { type: string }
+    Location:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        copies: { type: integer }
+    LocationInput:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 80 }
+    SeriesVolume:
+      type: object
+      properties:
+        item_id: { type: string }
+        title: { type: string }
+        number: { type: string }
+        n: { type: integer }
+        owned: { type: boolean }
+    Series:
+      type: object
+      properties:
+        name: { type: string }
+        total: { type: integer }
+        volumes: { type: array, items: { $ref: "#/components/schemas/SeriesVolume" } }
+        owned: { type: array, items: { type: integer } }
+        missing: { type: array, items: { type: integer } }
+        missing_after: { type: array, items: { type: integer }, description: After the last owned volume up to total (shown greyed). }
+        owned_text: { type: string }
+        missing_text: { type: string }
+        after_text: { type: string }
+    CopyStatus: { type: string, enum: [in_library, lent_out, borrowed, former] }
+    Contributor:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        role: { type: string, description: "author, translator, illustrator, editor, artist, director, performer, …" }
+    Identifier:
+      type: object
+      required: [kind, value]
+      properties:
+        kind: { type: string, description: "isbn13, isbn10, ean, upc, issn, catalogue_no, …" }
+        value: { type: string }
+    FieldSource:
+      type: object
+      properties:
+        field: { type: string }
+        provider: { type: string }
+        fetched_at: { type: string }
+    Copy:
+      type: object
+      properties:
+        id: { type: string }
+        item_id: { type: string }
+        status: { $ref: "#/components/schemas/CopyStatus" }
+        former_reason: { type: string }
+        former_date: { type: string }
+        former_to: { type: string }
+        former_price: { type: number }
+        location_id: { type: string }
+        location: { type: string }
+        condition: { $ref: "#/components/schemas/Condition" }
+        purchase_date: { type: string }
+        purchase_price: { type: number }
+        current_value: { type: number }
+        notes: { type: string }
+        version: { type: integer }
+        created_at: { type: string }
+    Condition: { type: string, enum: [poor, average, good, excellent, new] }
+    CopyInput:
+      type: object
+      additionalProperties: false
+      properties:
+        status: { type: string, enum: [in_library, borrowed] }
+        location_id: { type: string }
+        location: { type: string, description: "API 1.9: a place's label; a new one is created, empty clears" }
+        condition: { $ref: "#/components/schemas/Condition" }
+        purchase_date: { type: string, description: "YYYY-MM-DD, YYYY-MM or YYYY" }
+        purchase_price: { type: number, minimum: 0 }
+        current_value: { type: number, minimum: 0 }
+        notes: { type: string }
+        clear:
+          type: array
+          description: "API 1.9 (CAT-120): fields to empty"
+          items: { type: string, enum: [location, condition, purchase_date, purchase_price, current_value, notes] }
+    Marks:
+      type: object
+      additionalProperties: false
+      properties:
+        user_id: { type: string, readOnly: true }
+        user_name: { type: string, readOnly: true }
+        status: { type: string, enum: [not_read, partly, read] }
+        progress: { type: string }
+        finished_on: { type: string }
+        note: { type: string }
+        rating: { type: integer, minimum: 0, maximum: 5 }
+        favourite: { type: boolean }
+    ItemFields:
+      type: object
+      properties:
+        media_type: { $ref: "#/components/schemas/MediaType" }
+        title: { type: string }
+        subtitle: { type: string }
+        original_title: { type: string }
+        publisher: { type: string }
+        published_year: { type: integer }
+        language: { type: string }
+        edition: { type: string }
+        format_detail: { type: string }
+        pages: { type: integer }
+        runtime: { type: integer }
+        description: { type: string }
+        notes: { type: string }
+        series_name: { type: string }
+        series_number: { type: string }
+        extra: { type: object }
+        never_expose: { type: boolean }
+        contributors: { type: array, items: { $ref: "#/components/schemas/Contributor" } }
+        identifiers: { type: array, items: { $ref: "#/components/schemas/Identifier" } }
+    ItemInput:
+      allOf:
+        - $ref: "#/components/schemas/ItemFields"
+        - type: object
+          required: [media_type, title]
+          properties:
+            entered_by_hand: { type: boolean }
+            field_sources: { type: array, items: { $ref: "#/components/schemas/FieldSource" } }
+            cover_urls: { type: array, items: { type: string }, description: Cover candidates from a lookup; the NAS downloads them. }
+            copy: { $ref: "#/components/schemas/CopyInput" }
+    ItemPatch:
+      $ref: "#/components/schemas/ItemFields"
+    Item:
+      allOf:
+        - $ref: "#/components/schemas/ItemFields"
+        - type: object
+          properties:
+            id: { type: string }
+            has_cover: { type: boolean }
+            cover_source: { type: string }
+            cover_licence: { $ref: "#/components/schemas/CoverLicence" }
+            attributions: { type: array, items: { type: string }, description: "Notices the item's sources require (LKP-140), shown with its data." }
+            entered_by_hand: { type: boolean }
+            version: { type: integer }
+            created_at: { type: string }
+            updated_at: { type: string }
+            created_by: { type: string }
+            deleted_at: { type: string }
+            copies: { type: array, items: { $ref: "#/components/schemas/Copy" } }
+            field_sources: { type: array, items: { $ref: "#/components/schemas/FieldSource" } }
+            my_marks: { $ref: "#/components/schemas/Marks" }
+            other_marks: { type: array, items: { $ref: "#/components/schemas/Marks" } }
+            series: { $ref: "#/components/schemas/Series" }
+            currency: { type: string, description: "API 1.9: currency of the copies' prices and values (CAT-120)" }
+            loans: { type: array, items: { $ref: "#/components/schemas/Loan" }, description: "API 1.6: loans of the item's copies, open first (LEND-070)" }
+            wishlist:
+              type: object
+              description: "API 1.7: only in answers to adding an item or a copy: the adder's own wishlist entries that just closed, and those to ask about (WISH-040)"
+              properties:
+                on_add: { type: string, enum: [remove, ask, keep] }
+                closed: { type: array, items: { $ref: "#/components/schemas/Wish" } }
+                ask: { type: array, items: { $ref: "#/components/schemas/Wish" } }
+    Change:
+      type: object
+      properties:
+        seq: { type: integer }
+        entity: { type: string }
+        entity_id: { type: string }
+        item_id: { type: string }
+        op: { type: string }
+        old: {}
+        new: {}
+        changed_at: { type: string }
+        user_id: { type: string }
+        user_name: { type: string }
+        device: { type: string }
+    Code:
+      type: object
+      properties:
+        raw: { type: string }
+        kind: { type: string, enum: [isbn, issn, ean, upc] }
+        class: { type: string, enum: [book, periodical, music_or_film] }
+        isbn13: { type: string }
+        isbn10: { type: string }
+        ean13: { type: string }
+        upc12: { type: string }
+        issn: { type: string }
+        add_on: { type: string }
+    Record:
+      type: object
+      properties:
+        source: { type: string }
+        source_id: { type: string }
+        media_type: { type: string }
+        title: { type: string }
+        subtitle: { type: string }
+        original_title: { type: string }
+        people: { type: array, items: { $ref: "#/components/schemas/Contributor" } }
+        publisher: { type: string }
+        place: { type: string }
+        year: { type: integer }
+        language: { type: string }
+        edition: { type: string }
+        pages: { type: integer }
+        description: { type: string }
+        series: { type: string }
+        series_number: { type: string }
+        subjects: { type: array, items: { type: string } }
+        genres: { type: array, items: { type: string }, description: 'Genre and form terms, e.g. "Poradnik" (MARC 655).' }
+        dimensions: { type: string, description: 'As the source gives it: "24 cm".' }
+        binding: { type: string, description: "hardback, paperback, spiral, board" }
+        illustrations: { type: string }
+        original_language: { type: string, description: Translated from (MARC 041 $h). }
+        price: { type: string, description: 'As printed: "zł 92".' }
+        classification: { type: array, items: { type: string } }
+        audience: { type: string }
+        catalogue_notes: { type: array, items: { type: string } }
+        contents: { type: array, items: { type: string }, description: Table of contents. }
+        links: { type: object, additionalProperties: { type: string }, description: Source name → its catalogue page for this record. }
+        identifiers: { type: object, additionalProperties: { type: string }, description: "isbn13, ean, catalogue_no, discogs_id, musicbrainz_id, tmdb_id, …" }
+        cover_urls: { type: array, items: { type: string } }
+        format: { type: string, description: 'Carrier as the source describes it, e.g. "CD, Album, Remastered".' }
+        runtime: { type: integer, description: Minutes. }
+        tracks:
+          type: array
+          items:
+            type: object
+            properties:
+              disc: { type: integer }
+              position: { type: string }
+              title: { type: string }
+              length: { type: string }
+              artist: { type: string }
+        country: { type: string }
+        region: { type: string }
+        audio_languages: { type: array, items: { type: string } }
+        subtitle_languages: { type: array, items: { type: string } }
+        age_rating: { type: string }
+        details: { type: object, additionalProperties: true, description: "The item's extra object built from this record: copy it to a new item as it is." }
+    Attempt:
+      type: object
+      properties:
+        source: { type: string }
+        label: { type: string }
+        result: { type: string, enum: [found, not_found, error, skipped_no_key, skipped_budget, paused, disabled, timeout, offline, not_supported] }
+        detail: { type: string }
+    LookupResult:
+      type: object
+      properties:
+        code: { $ref: "#/components/schemas/Code" }
+        valid: { type: boolean }
+        candidate:
+          allOf:
+            - $ref: "#/components/schemas/Record"
+            - type: object
+              properties:
+                field_sources: { type: object, additionalProperties: { type: string } }
+                sources: { type: array, items: { type: string } }
+        others: { type: array, items: { $ref: "#/components/schemas/Record" } }
+        attempts: { type: array, items: { $ref: "#/components/schemas/Attempt" } }
+        owned: { allOf: [ { $ref: "#/components/schemas/Ownership" } ], description: The family already has this edition (ADD-170). }
+        loans: { type: array, items: { $ref: "#/components/schemas/Loan" }, description: Open loans of the owned item (LEND-040). }
+        cover_urls: { type: array, items: { type: string } }
+        distributor: { $ref: "#/components/schemas/Distributor" }
+    Distributor:
+      type: object
+      description: |
+        For a product barcode that no source knows (API 1.3, ADD-190): what the
+        company's other barcodes (same GS1 company prefix) usually are.
+      properties:
+        prefix: { type: string, description: GS1 company prefix asked (7 digits). }
+        family: { type: string, enum: [music, film], description: Set when most releases agree. }
+        labels: { type: array, items: { type: string }, description: Most frequent labels, at most 3. }
+        seen: { type: integer, description: Releases looked at. }
+        country: { type: string, description: "GS1 country of the prefix, ISO 3166 (ADD-200)." }
+        sources: { type: array, items: { type: string } }
+    Ownership:
+      type: object
+      properties:
+        item_id: { type: string }
+        title: { type: string }
+        state: { type: string, enum: [have, had, borrowed] }
+        location: { type: string }
+        former_reason: { type: string }
+        former_date: { type: string }
+        copies: { type: integer }
+    Owned:
+      allOf:
+        - $ref: "#/components/schemas/Ownership"
+        - type: object
+          properties:
+            match: { type: string, enum: [edition, title] }
+            people: { type: string }
+            published_year: { type: integer }
+            publisher: { type: string }
+            codes: { type: array, items: { type: string } }
+    Recognition:
+      type: object
+      properties:
+        kind: { type: string, enum: [barcode, isbn, cover, none] }
+        codes:
+          type: array
+          items:
+            type: object
+            properties:
+              code: { type: string }
+              box: { type: object, properties: { x: { type: integer }, y: { type: integer }, w: { type: integer }, h: { type: integer } } }
+        text: { type: array, items: { type: string } }
+        hint: { type: string }
+        ocr_available: { type: boolean }
+    Source:
+      type: object
+      properties:
+        name: { type: string }
+        label: { type: string }
+        enabled: { type: boolean }
+        active: { type: boolean }
+        needs_key: { type: boolean }
+        key_set: { type: boolean }
+        key_unreadable: { type: boolean, description: "API 1.4 (EXP-110): a key is saved but cannot be decrypted (a database restored on another NAS before the owner signed in again)" }
+        key_hint: { type: string }
+        free_limit: { type: integer }
+        budget: { type: integer }
+        used_today: { type: integer }
+        paused_until: { type: string }
+        last_test_at: { type: string }
+        last_test_result: { type: string }
+        media: { type: array, items: { type: string, enum: [book, music, film] } }
+        attribution: { type: string }
+    ShareOptions:
+      type: object
+      properties:
+        lent: { type: string, enum: [show, hide], description: "show = marked currently lent, without a name" }
+        borrowed: { type: boolean }
+        former: { type: boolean }
+        media: { type: array, items: { type: string }, description: "Empty = all" }
+        covers: { type: boolean }
+        validity: { type: string, enum: ["2h", evening, "1d", "7d", "30d"], description: "Default validity (defaults only)" }
+    Share:
+      type: object
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [library, wishlist] }
+        options: { $ref: "#/components/schemas/ShareOptions" }
+        created_by: { type: string }
+        created_by_me: { type: boolean }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        open_count: { type: integer }
+        last_opened_at: { type: string, format: date-time }
+    Wish:
+      type: object
+      required: [id, media_type, title, codes, priority, has_cover, in_library, created_at, version]
+      properties:
+        id: { type: string }
+        media_type: { type: string }
+        title: { type: string }
+        people: { type: string, description: First three, comma-separated }
+        publisher: { type: string }
+        year: { type: integer }
+        edition: { type: string }
+        format: { type: string }
+        codes: { type: array, items: { type: string }, description: "ISBN-13 (also for an ISBN-10), EAN, UPC" }
+        priority: { type: integer, minimum: 1, maximum: 3 }
+        note: { type: string, description: Shown to givers on a shared wishlist }
+        where_seen: { type: string, description: Private }
+        price: { type: string, description: Private, free text }
+        has_cover: { type: boolean }
+        in_library: { type: boolean, description: "The family has this edition now (WISH-050)" }
+        created_at: { type: string }
+        updated_at: { type: string }
+        version: { type: integer }
+        closed_at: { type: string }
+        closed_reason: { type: string, enum: [got, removed] }
+        closed_item_id: { type: string }
+    WishInput:
+      type: object
+      additionalProperties: false
+      required: [item]
+      properties:
+        item: { $ref: "#/components/schemas/ItemInput" }
+        priority: { type: integer, minimum: 1, maximum: 3, default: 2 }
+        note: { type: string }
+        where_seen: { type: string }
+        price: { type: string }
+    Friend:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string, description: '"deleted contact" once deleted' }
+        phone: { type: string }
+        email: { type: string }
+        note: { type: string }
+        channel: { type: string, enum: [sms, email] }
+        deleted: { type: boolean }
+        last_used: { type: string }
+        has_from_us: { type: integer }
+        we_have: { type: integer }
+    FriendInput:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 120 }
+        phone: { type: string }
+        email: { type: string }
+        note: { type: string }
+        channel: { type: string, enum: ["", none, sms, email] }
+    Loan:
+      type: object
+      required: [id, direction, item_id, copy_id, title, friend_id, friend_name, started_on, state]
+      properties:
+        id: { type: string }
+        direction: { type: string, enum: [out, in] }
+        item_id: { type: string }
+        copy_id: { type: string }
+        title: { type: string }
+        has_cover: { type: boolean }
+        friend_id: { type: string }
+        friend_name: { type: string }
+        started_on: { type: string, format: date }
+        due_on: { type: string, format: date }
+        days_left: { type: integer, description: "negative = days overdue; open loans with a date only" }
+        state: { type: string, enum: [open, due_soon, overdue, returned] }
+        reminders: { type: boolean }
+        due_soon_days: { type: integer }
+        note: { type: string }
+        last_reminded_at: { type: string }
+        created_by: { type: string, description: "who lent or borrowed it" }
+        created_by_me: { type: boolean }
+        created_at: { type: string }
+        returned_at: { type: string }
+        returned_by: { type: string }
+        return_condition: { type: string }
+        closed_reason: { type: string, description: "returned, or why the copy left (lost, sold, delete_record …)" }
+        version: { type: integer }
+    LoanNotice:
+      allOf:
+        - $ref: "#/components/schemas/Loan"
+        - type: object
+          required: [text]
+          properties:
+            text: { type: string, description: 'For example "Anna should return Solaris tomorrow"' }
+    SettingsSection:
+      oneOf:
+        - title: connection
+          type: object
+          properties:
+            local_address: { type: string, description: "home network address, https://host without port (https:// optional on input)" }
+            local_port: { type: integer, not: { enum: [5000, 5001] } }
+            remote_address: { type: string, description: "address away from home, optional; needs local_address" }
+            remote_port: { type: integer, not: { enum: [5000, 5001] } }
+            share_port: { type: integer }
+            shares_enabled: { type: boolean }
+            cert_fingerprint: { type: string, pattern: "^([0-9A-F]{2}:){31}[0-9A-F]{2}$" }
+            web_plain_http: { type: boolean, description: "the owner's web UI may be used over plain HTTP at home, with no certificate warning (WEB-010); off by default" }
+        - title: region
+          type: object
+          properties:
+            currency: { type: string, description: "ISO 4217 code, or empty when not set" }
+            home_country: { type: string, description: "code from GET /api/v1/lookup/countries, or empty for automatic (by ISBN registration group)" }
+        - title: offline
+          type: object
+          properties:
+            enabled: { type: boolean }
+        - title: wishlist
+          type: object
+          properties:
+            on_add: { type: string, enum: [remove, ask, keep] }
+        - title: backup
+          type: object
+          description: "API 1.4 (EXP-070): daily time of the copy for Hyper Backup; set it shortly before the Hyper Backup task."
+          properties:
+            copy_time: { type: string, pattern: "^([01]?[0-9]|2[0-3]):[0-5][0-9]$", description: "HH:MM, NAS local time; default 02:30" }
+        - title: lending
+          type: object
+          description: "API 1.6 (LEND-030, LEND-080): family-wide lending defaults."
+          properties:
+            default_period: { type: string, enum: ["2w", "1m", "3m"], description: "Preselected return period; default 1m" }
+            due_soon_days: { type: integer, minimum: 0, maximum: 30, description: "Due soon this many days before the date; default 3" }

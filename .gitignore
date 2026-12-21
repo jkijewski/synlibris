@@ -1,0 +1,27 @@
+.secrets.env
+*.env
+.venv/
+build/
+*.apk
+.gradle/
+local.properties
+*.db
+*.db-wal
+*.db-shm
+.DS_Store
+.idea/
+private-testdata/
+# build outputs
+/dist/
+backend/internal/web/dist/*
+!backend/internal/web/dist/.gitkeep
+web/node_modules/
+android/app/build/
+android/.kotlin/
+web/e2e/out/
+/ocr/models/
+# Android release signing: never committed
+android/keystore.properties
+*.jks
+*.keystore
+__pycache__/

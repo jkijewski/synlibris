@@ -1,0 +1,42 @@
+{
+  "_": "Made-up demo library for the README screenshots: every title, person and cover is invented.",
+  "places": ["Living room A", "Living room B", "Study 2", "Kids' room"],
+  "friends": [
+    {"name": "Anna Kowalczyk", "phone": "+48 600 000 001", "email": "anna@example.com", "channel": "sms"},
+    {"name": "Piotr Zieliński", "email": "piotr@example.com", "channel": "email"},
+    {"name": "Marek Lis", "phone": "+48 600 000 003"}
+  ],
+  "items": [
+    {"key": "atlas", "media_type": "book", "title": "The Lighthouse Keeper's Atlas", "people": ["Mira Holloway"], "year": 2019, "publisher": "Driftwood Press", "language": "eng", "pages": 384, "genres": ["Novel"], "place": "Living room A", "style": 0, "palette": 0, "rating": 5, "read": true},
+    {"key": "salt", "media_type": "book", "title": "Salt and Starlight", "people": ["Tomás Reyes"], "year": 2021, "publisher": "Harbour House", "language": "eng", "pages": 296, "genres": ["Novel"], "place": "Living room A", "style": 1, "palette": 1},
+    {"key": "boats", "media_type": "book", "title": "A Short History of Paper Boats", "people": ["Ingrid Valen"], "year": 2016, "publisher": "Northlight", "language": "eng", "pages": 212, "genres": ["Essays"], "place": "Study 2", "style": 2, "palette": 2},
+    {"key": "glass1", "media_type": "book", "title": "The Glass Road", "subtitle": "Book One: Ember", "people": ["Anouk Delaire"], "year": 2013, "publisher": "Lantern Books", "language": "eng", "pages": 512, "genres": ["Fantasy"], "series": "The Glass Road", "series_number": "1", "place": "Living room B", "style": 3, "palette": 3},
+    {"key": "glass2", "media_type": "book", "title": "The Glass Road", "subtitle": "Book Two: Tide", "people": ["Anouk Delaire"], "year": 2015, "publisher": "Lantern Books", "language": "eng", "pages": 544, "genres": ["Fantasy"], "series": "The Glass Road", "series_number": "2", "place": "Living room B", "style": 3, "palette": 4},
+    {"key": "glass4", "media_type": "book", "title": "The Glass Road", "subtitle": "Book Four: Crown", "people": ["Anouk Delaire"], "year": 2020, "publisher": "Lantern Books", "language": "eng", "pages": 601, "genres": ["Fantasy"], "series": "The Glass Road", "series_number": "4", "place": "Living room B", "style": 3, "palette": 5},
+    {"key": "kuchnia", "media_type": "book", "title": "Kuchnia babci Zosi", "people": ["Zofia Nowicka"], "year": 2009, "publisher": "Wydawnictwo Pod Lipą", "language": "pol", "pages": 240, "genres": ["Cookery"], "place": "Living room A", "style": 4, "palette": 6},
+    {"key": "pomorze", "media_type": "book", "title": "Wędrówki po Pomorzu", "people": ["Jan Wiśniewski"], "year": 2015, "publisher": "Bałtyk", "language": "pol", "pages": 318, "genres": ["Travel"], "place": "Study 2", "style": 5, "palette": 7},
+    {"key": "rivers", "media_type": "book", "title": "Quiet Rivers", "people": ["Hanna Lind"], "year": 2020, "publisher": "Fernwood", "language": "eng", "pages": 270, "genres": ["Nature"], "borrowed_from": "Marek Lis", "style": 6, "palette": 2},
+    {"key": "sky", "media_type": "book", "title": "Patterns of the Night Sky", "people": ["R. K. Osei"], "year": 2014, "publisher": "Orbit Lane", "language": "eng", "pages": 192, "genres": ["Astronomy"], "place": "Study 2", "style": 7, "palette": 8, "never_expose": false},
+    {"key": "fox", "media_type": "book", "title": "The Little Fox Who Counted Stars", "people": ["Lucy Fern"], "year": 2022, "publisher": "Acorn", "language": "eng", "pages": 32, "genres": ["Children's"], "place": "Kids' room", "style": 8, "palette": 9},
+    {"key": "physics", "media_type": "book", "title": "Bread & Butter Physics", "people": ["Amara Singh"], "year": 2017, "publisher": "Everyday Science", "language": "eng", "pages": 288, "genres": ["Science"], "place": "Study 2", "style": 9, "palette": 0},
+    {"key": "orchard", "media_type": "book", "title": "The Clockwork Orchard", "people": ["Felix Brandt"], "year": 2018, "publisher": "Copperleaf", "language": "eng", "pages": 352, "genres": ["Novel"], "place": "Living room A", "style": 2, "palette": 5},
+    {"key": "gardens", "media_type": "book", "title": "Northern Gardens", "people": ["Eliza Marsh"], "year": 2012, "publisher": "Fernwood", "language": "eng", "pages": 224, "genres": ["Gardening"], "place": "Living room B", "style": 6, "palette": 7},
+    {"key": "harbour", "media_type": "cd", "title": "Harbour Lights", "people": ["The Paper Moons"], "role": "artist", "year": 2011, "publisher": "Seagull Records", "genres": ["Folk"], "place": "Living room B", "style": 10, "palette": 1, "value": 45},
+    {"key": "tram", "media_type": "vinyl", "title": "Midnight Tram", "people": ["Ola & The Weekend Choir"], "role": "artist", "year": 1979, "publisher": "Polar Groove", "genres": ["Jazz"], "place": "Living room B", "style": 11, "palette": 3, "value": 180, "condition": "good"},
+    {"key": "rain", "media_type": "cd", "title": "Études for Rain", "people": ["Kasia Brzezińska"], "role": "artist", "year": 2018, "publisher": "Quiet Keys", "genres": ["Classical"], "place": "Living room B", "style": 10, "palette": 8, "value": 60},
+    {"key": "sunfield", "media_type": "vinyl", "title": "Sunfield", "people": ["Golden Hour Quartet"], "role": "artist", "year": 1972, "publisher": "Amber Sound", "genres": ["Jazz"], "place": "Living room B", "style": 11, "palette": 6, "value": 240, "condition": "excellent"},
+    {"key": "mixtape", "media_type": "cassette", "title": "Summer Tapes '91", "people": ["Various Artists"], "role": "artist", "year": 1991, "publisher": "Boombox", "genres": ["Pop"], "place": "Kids' room", "style": 10, "palette": 9},
+    {"key": "ferry", "media_type": "dvd", "title": "The Last Ferry", "people": ["Marta Kowal"], "role": "director", "year": 2008, "publisher": "Lighthouse Films", "genres": ["Drama"], "place": "Living room A", "style": 12, "palette": 4},
+    {"key": "arctic", "media_type": "bluray", "title": "Arctic Signal", "people": ["Leo Varga"], "role": "director", "year": 2016, "publisher": "Northern Screen", "genres": ["Thriller"], "place": "Living room A", "style": 12, "palette": 2},
+    {"key": "pinewood", "media_type": "vhs", "title": "Detective Pinewood", "people": ["Sam Okafor"], "role": "director", "year": 1989, "publisher": "Video Nights", "genres": ["Comedy"], "place": "Kids' room", "style": 12, "palette": 6}
+  ],
+  "loans": [
+    {"item": "salt", "friend": "Anna Kowalczyk", "due": "+0"},
+    {"item": "tram", "friend": "Piotr Zieliński", "due": "+2"},
+    {"item": "fox", "friend": "Anna Kowalczyk", "due": "+20"}
+  ],
+  "wishlist": [
+    {"media_type": "book", "title": "The Glass Road", "subtitle": "Book Three: Ash", "people": ["Anouk Delaire"], "year": 2017, "priority": 3, "note": "The one missing volume!", "style": 3, "palette": 7},
+    {"media_type": "vinyl", "title": "Blue Lanterns", "people": ["Golden Hour Quartet"], "role": "artist", "year": 1975, "priority": 2, "style": 11, "palette": 0}
+  ]
+}

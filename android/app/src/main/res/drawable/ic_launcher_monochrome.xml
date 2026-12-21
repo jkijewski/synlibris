@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed (monochrome) launcher icon: one-colour silhouette, Android tints it. Source art: spk/icon.svg (256 units), placed in the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="22.000" android:translateY="21.250" android:scaleX="0.25" android:scaleY="0.25">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M56,146 H200 A16,16 0 0 1 216,162 V226 A16,16 0 0 1 200,242 H56 A16,16 0 0 1 40,226 V162 A16,16 0 0 1 56,146 Z M63,160 H117 A7,7 0 0 1 124,167 V223 A7,7 0 0 1 117,230 H63 A7,7 0 0 1 56,223 V167 A7,7 0 0 1 63,160 Z M139,160 H193 A7,7 0 0 1 200,167 V223 A7,7 0 0 1 193,230 H139 A7,7 0 0 1 132,223 V167 A7,7 0 0 1 139,160 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M107,218 A5,5 0 1 0 117,218 A5,5 0 1 0 107,218 Z M183,218 A5,5 0 1 0 193,218 A5,5 0 1 0 183,218 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M81,24 H150 V20 H164 V24 H169 A9,9 0 0 1 178,33 V129 A9,9 0 0 1 169,138 H81 A9,9 0 0 1 72,129 V33 A9,9 0 0 1 81,24 Z M98,76 A14,14 0 1 0 126,76 A14,14 0 1 0 98,76 Z M136,76 A14,14 0 1 0 164,76 A14,14 0 1 0 136,76 Z M104,106 Q131,134 158,104 Q131,122 104,106 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M107,77 A6,6 0 1 0 119,77 A6,6 0 1 0 107,77 Z M145,77 A6,6 0 1 0 157,77 A6,6 0 1 0 145,77 Z" />
+    </group>
+</vector>
