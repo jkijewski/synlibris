@@ -66,6 +66,10 @@ type Result struct {
 // Recognizer runs the classification pipeline.
 type Recognizer struct {
 	OCR TextRecognizer // nil until an engine is available
+	// OCRTimeout caps one text recognition run; zero means 45 s, which the
+	// phone's 60 s wait for /recognize allows (ADD-080). Tests on slow
+	// machines (the race detector on a CI runner) set a longer one.
+	OCRTimeout time.Duration
 }
 
 // Classify finds a barcode, else an ISBN in the text, else cover text.
@@ -79,7 +83,11 @@ func (r *Recognizer) Classify(ctx context.Context, img image.Image) Result {
 		return res
 	}
 	if r.OCR != nil {
-		octx, cancel := context.WithTimeout(ctx, 45*time.Second)
+		limit := r.OCRTimeout
+		if limit == 0 {
+			limit = 45 * time.Second
+		}
+		octx, cancel := context.WithTimeout(ctx, limit)
 		done := diag.Start(ctx, "ocr")
 		lines, err := r.OCR.Recognize(octx, img)
 		cancel()

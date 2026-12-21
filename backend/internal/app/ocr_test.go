@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/jkijewski/synlibris/backend/internal/recognition"
 )
@@ -24,7 +25,9 @@ func TestRecognizePipeline(t *testing.T) {
 	if eng == nil {
 		t.Skip("OCR models not fetched (ocr/fetch-models.sh)")
 	}
-	r := &recognition.Recognizer{OCR: eng}
+	// the result matters here, not the speed: under -race on a shared CI
+	// runner one photo can take longer than the 45 s production limit
+	r := &recognition.Recognizer{OCR: eng, OCRTimeout: 10 * time.Minute}
 	load := func(name string) image.Image {
 		f, err := os.Open(filepath.Join("..", "ocr", "testdata", name))
 		if err != nil {
