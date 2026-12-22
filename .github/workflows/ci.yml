@@ -130,6 +130,7 @@ jobs:
           packages: "platforms;android-37.1"
       # see the android job
       - name: Download Gradle and the build plugins (retried)
+        working-directory: android
         run: for i in 1 2 3; do ./gradlew --no-daemon --quiet help && exit 0; echo "attempt $i failed; retrying in 30 s"; sleep 30; done; exit 1
       - run: ./gradlew --no-daemon :app:processReleaseMainManifest
         working-directory: android
