@@ -91,9 +91,20 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            android/gradle/libs.versions.toml
+            android/gradle/wrapper/gradle-wrapper.properties
+            android/**/*.gradle.kts
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: "platforms;android-37.1 build-tools;37.0.0"
+      # Maven Central and the Gradle plugin portal sometimes fail a request
+      # (seen twice: "plugin org.jetbrains.kotlin.plugin.compose 2.5.0 was not
+      # found" although it is there). Fetch Gradle and the plugins first, up to
+      # three times; the cache above makes later runs need the network less.
+      - name: Download Gradle and the build plugins (retried)
+        run: for i in 1 2 3; do ./gradlew --no-daemon --quiet help && exit 0; echo "attempt $i failed; retrying in 30 s"; sleep 30; done; exit 1
       - run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleRelease
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -109,9 +120,17 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            android/gradle/libs.versions.toml
+            android/gradle/wrapper/gradle-wrapper.properties
+            android/**/*.gradle.kts
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: "platforms;android-37.1"
+      # see the android job
+      - name: Download Gradle and the build plugins (retried)
+        run: for i in 1 2 3; do ./gradlew --no-daemon --quiet help && exit 0; echo "attempt $i failed; retrying in 30 s"; sleep 30; done; exit 1
       - run: ./gradlew --no-daemon :app:processReleaseMainManifest
         working-directory: android
       - run: scripts/check-privacy.sh
