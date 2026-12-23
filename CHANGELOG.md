@@ -4,6 +4,23 @@ All notable changes to SynLibris. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-23
+
+Security release. No known vulnerability in a library led to it; all fixes come from a review of SynLibris's own code.
+
+### Security
+
+- Removing a family member now also ends the lists they shared. Until now their links stayed open until they expired. Links left by members removed earlier stop working with this update.
+- Very large pictures can no longer fill the NAS's memory: pictures are processed one at a time, with a limit on the memory each may take.
+- Import files (XLSX, CSV and SynLibris exports) that unpack to an enormous size are refused with a clear message instead of filling the memory.
+- Wrong passwords are counted per device, and a sign-in started by another website is refused, so neither can lock the owner out on their own device.
+- The CSV spreadsheet and the CSV of reports mark texts that look like formulas, so Excel or LibreOffice shows them as text. Importing the file into SynLibris gives the original text back.
+
+### Changed
+
+- Web UI build tools and Svelte updated to their current versions.
+- The Android app has no changes of its own; it is rebuilt to share the version number.
+
 ## [1.0.0] - 2026-12-22
 
 First public release.
