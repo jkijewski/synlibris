@@ -38,6 +38,8 @@ type Server struct {
 	Log    *slog.Logger
 	WebFS  fs.FS // built web UI; nil serves a placeholder
 	routes []route
+	// photoSlots bounds the photo requests in progress (NFR-060)
+	photoSlots chan struct{}
 }
 
 type route struct {
@@ -84,6 +86,7 @@ func (s *Server) init() {
 	if s.routes != nil {
 		return
 	}
+	s.photoSlots = make(chan struct{}, maxPhotoRequests)
 	add := func(method, pattern, kinds, auth string, h handlerFunc) {
 		s.routes = append(s.routes, route{method, pattern, kinds, auth, h})
 	}

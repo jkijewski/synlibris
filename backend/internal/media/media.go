@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/color"
 	"image/draw"
 	_ "image/gif" // decoders
 	"image/jpeg"
@@ -32,8 +33,15 @@ import (
 const (
 	MaxPhotoBytes = 15 << 20
 	MaxPixels     = 50_000_000
-	CoverMax      = 1600
-	ThumbMax      = 320
+	// MaxDecodeBytes limits the memory one picture may take while it is read:
+	// 50 megapixels as an ordinary JPEG or 8-bit PNG, less for formats that
+	// need more memory per pixel (progressive JPEG, 16-bit PNG).
+	MaxDecodeBytes = 210 << 20
+	// MaxSide is the longest side a decoded picture keeps: more than any
+	// stored cover (CoverMax) needs, and cheap to work with.
+	MaxSide  = 2400
+	CoverMax = 1600
+	ThumbMax = 320
 )
 
 // ErrNotImage is returned for data that is not a usable image.
@@ -42,20 +50,72 @@ var ErrNotImage = errors.New("not a usable image")
 // Store writes covers under <root>/covers/ab/cd/<id>.jpg.
 type Store struct{ Root string }
 
-// Decode reads an image with a pixel limit and applies the EXIF orientation.
+// work lets one picture at a time be decoded and processed (NFR-060): each
+// can take a few hundred MB for a moment, and the NAS may have only 2 GB.
+var work = make(chan struct{}, 1)
+
+// Begin waits for its turn to work on a picture; call done when the picture
+// is finished. Save and Straighten do it themselves.
+func Begin(ctx context.Context) (done func(), err error) {
+	select {
+	case work <- struct{}{}:
+		return func() { <-work }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+// decodeBytes estimates the memory the decoder needs for a picture.
+func decodeBytes(b []byte, format string, cfg image.Config) int64 {
+	perPixel := int64(4)
+	switch format {
+	case "jpeg":
+		if progressiveJPEG(b) {
+			perPixel = 15 // three components of 32-bit coefficients and the pixels
+		}
+	case "png":
+		if cfg.ColorModel == color.RGBA64Model || cfg.ColorModel == color.NRGBA64Model {
+			perPixel = 8
+		}
+	}
+	return int64(cfg.Width) * int64(cfg.Height) * perPixel
+}
+
+// Decode reads an image with pixel and memory limits, scales it down to at
+// most MaxSide and applies the EXIF orientation.
 func Decode(b []byte) (image.Image, error) {
-	cfg, _, err := image.DecodeConfig(bytes.NewReader(b))
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(b))
 	if err != nil {
 		return nil, ErrNotImage
 	}
 	if cfg.Width*cfg.Height > MaxPixels || cfg.Width < 1 || cfg.Height < 1 {
 		return nil, fmt.Errorf("%w: %dx%d is too large", ErrNotImage, cfg.Width, cfg.Height)
 	}
+	if decodeBytes(b, format, cfg) > MaxDecodeBytes {
+		return nil, fmt.Errorf("%w: %dx%d %s needs too much memory", ErrNotImage, cfg.Width, cfg.Height, format)
+	}
 	img, _, err := image.Decode(bytes.NewReader(b))
 	if err != nil {
 		return nil, ErrNotImage
 	}
-	return orient(img, exifOrientation(b)), nil
+	return orient(shrink(img, MaxSide), exifOrientation(b)), nil
+}
+
+// shrink scales a large picture down in steps of at most one half, each the
+// mean of its pixels. Unlike Resize's CatmullRom it needs no memory besides
+// the smaller picture.
+func shrink(img image.Image, side int) image.Image {
+	for {
+		b := img.Bounds()
+		long := max(b.Dx(), b.Dy())
+		if long <= side {
+			return img
+		}
+		next := max(side, (long+1)/2)
+		dst := image.NewRGBA(image.Rect(0, 0, max(1, b.Dx()*next/long), max(1, b.Dy()*next/long)))
+		xdraw.ApproxBiLinear.Scale(dst, dst.Bounds(), img, b, xdraw.Src, nil)
+		img = dst
+	}
 }
 
 // Resize scales img so its long side is at most max.
@@ -93,6 +153,11 @@ func EncodeJPEG(img image.Image, q int) ([]byte, error) {
 
 // Save stores image bytes as a cover and thumbnail; it returns the relative path.
 func (s *Store) Save(b []byte) (string, error) {
+	done, err := Begin(context.Background())
+	if err != nil {
+		return "", err
+	}
+	defer done()
 	img, err := Decode(b)
 	if err != nil {
 		return "", err
@@ -182,11 +247,8 @@ func ExtractPDFJPEG(pdf []byte) ([]byte, error) {
 		case im.filter == "DCTDecode" && bytes.HasPrefix(im.data, []byte{0xFF, 0xD8}):
 			b = im.data
 		case im.filter == "FlateDecode":
-			img, err := im.decodeFlate()
-			if err != nil {
-				continue
-			}
-			if b, err = EncodeJPEG(img, 90); err != nil {
+			var err error
+			if b, err = im.flateJPEG(); err != nil {
 				continue
 			}
 		default:
@@ -276,6 +338,20 @@ func pdfImages(pdf []byte) []pdfImage {
 	return out
 }
 
+// flateJPEG decodes a Flate-compressed picture and encodes it as JPEG.
+func (im pdfImage) flateJPEG() ([]byte, error) {
+	done, err := Begin(context.Background())
+	if err != nil {
+		return nil, err
+	}
+	defer done()
+	img, err := im.decodeFlate()
+	if err != nil {
+		return nil, err
+	}
+	return EncodeJPEG(img, 90)
+}
+
 // decodeFlate turns a Flate-compressed picture into an image: 8 bits per
 // component, grey, RGB or CMYK (a colour space by reference, such as
 // ICCBased, is told by the size of the pixel data).
@@ -283,11 +359,15 @@ func (im pdfImage) decodeFlate() (image.Image, error) {
 	if im.bits != 8 {
 		return nil, ErrNotImage
 	}
+	// the unpacked data and the picture made of it are in memory together
+	if int64(im.width)*int64(im.height)*8 > MaxDecodeBytes {
+		return nil, ErrNotImage
+	}
 	zr, err := zlib.NewReader(bytes.NewReader(im.data))
 	if err != nil {
 		return nil, err
 	}
-	raw, err := io.ReadAll(io.LimitReader(zr, int64(MaxPixels)*4+int64(im.height)))
+	raw, err := io.ReadAll(io.LimitReader(zr, (int64(im.width)*4+1)*int64(im.height)))
 	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) {
 		return nil, err
 	}

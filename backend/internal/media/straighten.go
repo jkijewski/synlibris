@@ -1,6 +1,7 @@
 package media
 
 import (
+	"context"
 	"errors"
 	"image"
 	"image/color"
@@ -20,11 +21,16 @@ var ErrNoEdges = errors.New("no cover edges found")
 // (Enhance). It answers ErrNoEdges when the photo has no clear cover shape
 // (e.g. the cover already fills it) and needs no visible correction.
 func Straighten(b []byte) ([]byte, error) {
+	done, err := Begin(context.Background())
+	if err != nil {
+		return nil, err
+	}
+	defer done()
 	img, err := Decode(b)
 	if err != nil {
 		return nil, err
 	}
-	full := Resize(img, 2400).(*image.RGBA)
+	full := Resize(img, MaxSide).(*image.RGBA)
 	q, ok := findCover(full)
 	var out *image.RGBA
 	if ok {

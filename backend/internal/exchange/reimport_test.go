@@ -1,10 +1,12 @@
 package exchange_test
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	"io"
 	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/jkijewski/synlibris/backend/internal/app"
@@ -169,3 +171,81 @@ func TestReimportFillsEmptyFields(t *testing.T) {
 }
 
 func lendingQuery() lending.Query { return lending.Query{State: "open"} }
+
+// Titles that a spreadsheet would run as a formula are guarded in our CSV
+// only, and come back unchanged.
+// spec: EXP-040, IMP-010
+func TestFormulaTitlesStayText(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	const title = `=HYPERLINK("https://example.org","Lalka")`
+	if _, err := f.a.Catalog.Create(ctx, f.owner, catalog.ItemInput{MediaType: "book", Title: title}); err != nil {
+		t.Fatal(err)
+	}
+	titles := func(format string) string {
+		s := ""
+		for i, r := range table(t, f, format) {
+			if i > 0 {
+				s += r[0] + "|" + col(table(t, f, format), i, "Title") + "\n"
+			}
+		}
+		return s
+	}
+	if s := titles(exchange.TableCSV); !strings.Contains(s, "'"+title) {
+		t.Errorf("spreadsheet CSV: %s", s)
+	}
+	if s := titles(exchange.TableGoodreads); !strings.Contains(s, title) || strings.Contains(s, "'"+title) {
+		t.Errorf("Goodreads CSV: %s", s)
+	}
+	for format, name := range map[string]string{exchange.TableCSV: "synlibris.csv", exchange.TableXLSX: "synlibris.xlsx"} {
+		b, me := emptyNAS(t)
+		p, err := b.Import.Upload(ctx, me, name, export(t, f, format))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := b.Import.Commit(ctx, me, p.Token, nil, importer.Decisions{}); err != nil {
+			t.Fatal(err)
+		}
+		items, err := b.Catalog.List(ctx, me, catalog.ListQuery{Status: "all", Limit: 50})
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, it := range items.Items {
+			found = found || it.Title == title
+		}
+		if !found {
+			t.Errorf("%s: the title did not come back unchanged: %+v", format, items.Items)
+		}
+	}
+}
+
+// spec: EXP-120, NFR-060
+func TestExportsThatUnpackHugeAreRefused(t *testing.T) {
+	zipOf := func(library string, history int) []byte {
+		var b bytes.Buffer
+		zw := zip.NewWriter(&b)
+		w, _ := zw.Create("library.json")
+		_, _ = io.WriteString(w, library)
+		if history > 0 {
+			h, _ := zw.Create("history.ndjson")
+			for block := bytes.Repeat([]byte(" "), 1<<20); history > 0; history -= len(block) {
+				_, _ = h.Write(block)
+			}
+		}
+		if err := zw.Close(); err != nil {
+			t.Fatal(err)
+		}
+		return b.Bytes()
+	}
+	const head = `{"format":"synlibris","schema_version":1,`
+	for name, file := range map[string][]byte{
+		"many values":  zipOf(head+`"items":[`+strings.Repeat("{},", 3_000_000)+`{}]}`, 0),
+		"long library": zipOf(head+strings.Repeat(" ", 65<<20)+`"items":[]}`, 0),
+		"long history": zipOf(head+`"items":[]}`, 101<<20),
+	} {
+		if _, err := exchange.Parse(file); err == nil || !strings.Contains(err.Error(), "too large") {
+			t.Errorf("%s (%d bytes): %v", name, len(file), err)
+		}
+	}
+}

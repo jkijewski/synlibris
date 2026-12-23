@@ -30,7 +30,7 @@ It MUST read back every table format SynLibris exports (EXP-040, EXP-150: the sp
 ### IMP-020 Upload, map, preview
 **Priority**: Must · **Milestone**: M4 · **Status**: Implemented · **Design**: [08](../design-docs/08-import-export-backup.md#import)
 
-The wizard MUST detect the format from columns (and, for Lubimyczytać, from its shelves or the file name), pre-map known formats, let the owner map unknown columns, and preview the first 10 rows as they will be imported. Files (CSV, TSV or XLSX) are limited to 50 MB.
+The wizard MUST detect the format from columns (and, for Lubimyczytać, from its shelves or the file name), pre-map known formats, let the owner map unknown columns, and preview the first 10 rows as they will be imported. Files (CSV, TSV or XLSX) are limited to 50 MB and 2 million cells (about 55,000 copies in SynLibris' own spreadsheet).
 
 ### IMP-030 Dry run
 **Priority**: Must · **Milestone**: M4 · **Status**: Implemented · **Design**: [08](../design-docs/08-import-export-backup.md#import)

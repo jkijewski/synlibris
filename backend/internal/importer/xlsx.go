@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/xml"
+	"errors"
 	"io"
 	"math"
 	"path"
@@ -13,6 +14,23 @@ import (
 
 	"github.com/jkijewski/synlibris/backend/internal/platform"
 )
+
+// maxSheetBytes limits the unpacked worksheet, read as a stream (NFR-060).
+const maxSheetBytes = 2 * MaxFileBytes
+
+// cappedReader fails with errTooManyCells once more than left bytes came out.
+type cappedReader struct {
+	r    io.Reader
+	left int64
+}
+
+func (c *cappedReader) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	if c.left -= int64(n); c.left < 0 {
+		return 0, errTooManyCells
+	}
+	return n, err
+}
 
 // ParseXLSX reads the first worksheet of an Office Open XML workbook (IMP-010):
 // My Library's XLSX export, SynLibris' own, or any spreadsheet saved as
@@ -31,9 +49,17 @@ func ParseXLSX(b []byte) (*Table, error) {
 	for _, f := range zr.File {
 		files[strings.TrimPrefix(f.Name, "/")] = f
 	}
+	// unpacked limits per part (NFR-060), counted from what really comes out:
+	// the size in the zip's directory can lie. The sheet and its texts may be
+	// large, the other parts never are.
+	var tooLarge bool
 	read := func(name string) ([]byte, bool) {
+		limit := int64(5 << 20)
+		if name == "xl/sharedStrings.xml" {
+			limit = MaxFileBytes
+		}
 		f := files[name]
-		if f == nil || f.UncompressedSize64 > MaxFileBytes*4 {
+		if f == nil {
 			return nil, false
 		}
 		rc, err := f.Open()
@@ -41,23 +67,42 @@ func ParseXLSX(b []byte) (*Table, error) {
 			return nil, false
 		}
 		defer rc.Close()
-		data, err := io.ReadAll(io.LimitReader(rc, MaxFileBytes*4))
+		data, err := io.ReadAll(io.LimitReader(rc, limit+1))
+		if int64(len(data)) > limit {
+			tooLarge = true
+			return nil, false
+		}
 		return data, err == nil
 	}
-	sheet := firstSheet(read)
-	data, ok := read(sheet)
-	if !ok {
+	sheetFile := files[firstSheet(read)]
+	if tooLarge {
+		return nil, errTooManyCells
+	}
+	if sheetFile == nil {
 		return bad("no worksheet found")
 	}
 	var shared []string
 	if s, ok := read("xl/sharedStrings.xml"); ok {
-		shared = sharedStrings(s)
+		if shared, ok = sharedStrings(s); !ok {
+			return nil, errTooManyCells
+		}
 	}
 	var dates map[int]bool
 	if s, ok := read("xl/styles.xml"); ok {
 		dates = dateStyles(s)
 	}
-	grid, err := sheetCells(data, shared, dates)
+	if tooLarge {
+		return nil, errTooManyCells
+	}
+	rc, err := sheetFile.Open()
+	if err != nil {
+		return bad(err.Error())
+	}
+	defer rc.Close()
+	grid, err := sheetCells(&cappedReader{r: rc, left: maxSheetBytes}, shared, dates)
+	if errors.Is(err, errTooManyCells) {
+		return nil, err
+	}
 	if err != nil {
 		return bad(err.Error())
 	}
@@ -122,8 +167,9 @@ func firstSheet(read func(string) ([]byte, bool)) string {
 	return fallback
 }
 
-// sharedStrings reads xl/sharedStrings.xml: plain <t> or rich-text runs.
-func sharedStrings(data []byte) []string {
+// sharedStrings reads xl/sharedStrings.xml: plain <t> or rich-text runs; ok is
+// false when there are more than MaxCells.
+func sharedStrings(data []byte) (texts []string, ok bool) {
 	var out []string
 	d := xml.NewDecoder(bytes.NewReader(data))
 	var cur strings.Builder
@@ -147,6 +193,9 @@ func sharedStrings(data []byte) []string {
 		case xml.EndElement:
 			switch e.Name.Local {
 			case "si":
+				if len(out) == MaxCells {
+					return nil, false
+				}
 				out = append(out, cur.String())
 				in = false
 			case "t":
@@ -158,7 +207,7 @@ func sharedStrings(data []byte) []string {
 			}
 		}
 	}
-	return out
+	return out, true
 }
 
 // dateStyles returns the cell style indexes whose number format is a date.
@@ -206,7 +255,7 @@ func dateStyles(data []byte) map[int]bool {
 }
 
 // sheetCells reads the rows of a worksheet into a grid of strings.
-func sheetCells(data []byte, shared []string, dates map[int]bool) ([][]string, error) {
+func sheetCells(data io.Reader, shared []string, dates map[int]bool) ([][]string, error) {
 	type cell struct {
 		Ref   string `xml:"r,attr"`
 		Type  string `xml:"t,attr"`
@@ -219,13 +268,11 @@ func sheetCells(data []byte, shared []string, dates map[int]bool) ([][]string, e
 			} `xml:"r"`
 		} `xml:"is"`
 	}
-	type row struct {
-		N     int    `xml:"r,attr"`
-		Cells []cell `xml:"c"`
-	}
 	var grid [][]string
-	d := xml.NewDecoder(bytes.NewReader(data))
-	next := 1
+	d := xml.NewDecoder(data)
+	next, cells := 1, 0
+	var out []string // the row being read, one cell at a time
+	col, inRow := 0, false
 	for {
 		tok, err := d.Token()
 		if err == io.EOF {
@@ -234,61 +281,75 @@ func sheetCells(data []byte, shared []string, dates map[int]bool) ([][]string, e
 		if err != nil {
 			return nil, err
 		}
-		se, ok := tok.(xml.StartElement)
-		if !ok || se.Name.Local != "row" {
+		if ee, ok := tok.(xml.EndElement); ok && inRow && ee.Name.Local == "row" {
+			grid = append(grid, out)
+			inRow = false
 			continue
 		}
-		var r row
-		if err := d.DecodeElement(&r, &se); err != nil {
+		se, ok := tok.(xml.StartElement)
+		if !ok {
+			continue
+		}
+		if se.Name.Local == "row" {
+			n := 0
+			for _, at := range se.Attr {
+				if at.Name.Local == "r" {
+					n, _ = strconv.Atoi(at.Value)
+				}
+			}
+			n = max(n, next)
+			if n > 1_000_000 {
+				return grid, nil
+			}
+			for len(grid) < n-1 { // empty rows in between
+				grid = append(grid, nil)
+			}
+			next = n + 1
+			out, col, inRow = nil, 0, true
+			continue
+		}
+		if !inRow || se.Name.Local != "c" {
+			continue
+		}
+		var c cell
+		if err := d.DecodeElement(&c, &se); err != nil {
 			return nil, err
 		}
-		n := r.N
-		if n < next {
-			n = next
-		}
-		if n > 1_000_000 {
-			break
-		}
-		for len(grid) < n-1 { // empty rows in between
-			grid = append(grid, nil)
-		}
-		next = n + 1
-		var out []string
-		col := 0
-		for _, c := range r.Cells {
-			if c.Ref != "" {
-				if i := colIndex(c.Ref); i >= 0 {
-					col = i
-				}
+		if c.Ref != "" {
+			if i := colIndex(c.Ref); i >= 0 {
+				col = i
 			}
-			if col > 2000 {
-				break
-			}
-			for len(out) < col {
-				out = append(out, "")
-			}
-			var v string
-			switch c.Type {
-			case "s":
-				if i, err := strconv.Atoi(strings.TrimSpace(c.V)); err == nil && i >= 0 && i < len(shared) {
-					v = shared[i]
-				}
-			case "inlineStr":
-				v = c.IS.T
-				for _, x := range c.IS.R {
-					v += x.T
-				}
-			case "b":
-				v = map[string]string{"1": "TRUE", "0": "FALSE"}[c.V]
-			case "str", "e":
-				v = c.V
-			default:
-				v = number(c.V, dates[c.Style])
-			}
-			out = append(out, v)
-			col++
 		}
-		grid = append(grid, out)
+		if col > 2000 {
+			continue
+		}
+		before := len(out)
+		for len(out) < col {
+			out = append(out, "")
+		}
+		var v string
+		switch c.Type {
+		case "s":
+			if i, err := strconv.Atoi(strings.TrimSpace(c.V)); err == nil && i >= 0 && i < len(shared) {
+				v = shared[i]
+			}
+		case "inlineStr":
+			v = c.IS.T
+			for _, x := range c.IS.R {
+				v += x.T
+			}
+		case "b":
+			v = map[string]string{"1": "TRUE", "0": "FALSE"}[c.V]
+		case "str", "e":
+			v = c.V
+		default:
+			v = number(c.V, dates[c.Style])
+		}
+		out = append(out, v)
+		col++
+		if cells += len(out) - before; cells > MaxCells {
+			return nil, errTooManyCells
+		}
 	}
 	return grid, nil
 }

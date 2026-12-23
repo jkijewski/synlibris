@@ -16,6 +16,8 @@
 
 Books only on a "want to read" shelf are not owned, so they are not imported. Rows with a broken ISBN are repaired when the catalogues leave no doubt (a typing error, or the only edition that fits); everything else waits in the **Bad ISBN report**, where **Use** accepts a proposal. Friends and loans in the file come along where the format has them.
 
+A file can be at most 50 MB and 2 million cells (rows × columns); split a larger one.
+
 An import can be paused and resumed, and **Undo** removes everything that one import added.
 
 ## Export

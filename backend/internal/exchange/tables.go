@@ -77,8 +77,11 @@ func (s *Service) WriteTable(ctx context.Context, a identity.Actor, w io.Writer,
 	})
 }
 
-func writeCSV(w io.Writer, t Table, bom bool) error {
-	if bom {
+// writeCSV writes a table. sheet: the file is meant for a spreadsheet (a
+// byte-order mark, and texts that look like formulas are guarded); files for
+// other library apps get the texts as they are.
+func writeCSV(w io.Writer, t Table, sheet bool) error {
+	if sheet {
 		if _, err := io.WriteString(w, "\uFEFF"); err != nil {
 			return err
 		}
@@ -93,6 +96,9 @@ func writeCSV(w io.Writer, t Table, bom bool) error {
 			rec[i] = ""
 			if i < len(r) {
 				rec[i] = cell(r[i])
+				if _, text := r[i].(string); text && sheet {
+					rec[i] = platform.SheetText(rec[i])
+				}
 			}
 		}
 		if err := cw.Write(rec); err != nil {

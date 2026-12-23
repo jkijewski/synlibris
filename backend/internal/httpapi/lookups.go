@@ -205,6 +205,11 @@ func (s *Server) recognize(w http.ResponseWriter, r *http.Request, a identity.Ac
 	if strings.Contains(r.URL.RawQuery, "mode") || strings.Contains(r.URL.RawQuery, "type") {
 		return platform.Invalid("no_mode", "Recognition takes no mode; the NAS decides what the photo shows.")
 	}
+	release, err := s.photoSlot(r)
+	if err != nil {
+		return err
+	}
+	defer release()
 	b, err := readPhoto(r)
 	if err != nil {
 		return err
@@ -228,7 +233,13 @@ func (s *Server) recognize(w http.ResponseWriter, r *http.Request, a identity.Ac
 		}
 	}()
 	done := diag.Start(ctx, "decode")
+	turn, err := media.Begin(ctx)
+	if err != nil {
+		done("client gone")
+		return err
+	}
 	img, err := media.Decode(b)
+	turn()
 	if err != nil {
 		done("not an image")
 		rec.Error = "not an image: " + err.Error()

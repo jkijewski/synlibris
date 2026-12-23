@@ -46,6 +46,28 @@ func (s *Server) cover(w http.ResponseWriter, r *http.Request, a identity.Actor)
 	return nil
 }
 
+// Photo requests in progress at once, each up to 15 MB while it waits for its
+// turn, and how long another one waits for a place (NFR-060).
+const (
+	maxPhotoRequests = 4
+	photoWait        = 15 * time.Second
+)
+
+// photoSlot takes a place among the photo requests in progress, or answers
+// "busy" (429). Call it before reading the photo.
+func (s *Server) photoSlot(r *http.Request) (release func(), err error) {
+	t := time.NewTimer(photoWait)
+	defer t.Stop()
+	select {
+	case s.photoSlots <- struct{}{}:
+		return func() { <-s.photoSlots }, nil
+	case <-r.Context().Done():
+		return nil, r.Context().Err()
+	case <-t.C:
+		return nil, &platform.Error{Kind: platform.ErrLocked, Code: "busy", Message: "The NAS is busy with other photos. Try again in a moment."}
+	}
+}
+
 // readPhoto accepts multipart (field "photo") or a raw image body.
 func readPhoto(r *http.Request) ([]byte, error) {
 	ct := r.Header.Get("Content-Type")
@@ -72,6 +94,11 @@ func readPhoto(r *http.Request) ([]byte, error) {
 // beside the original and uploads the one the user picks. 204: no cover
 // shape found, use the original.
 func (s *Server) straighten(w http.ResponseWriter, r *http.Request, a identity.Actor) error {
+	release, err := s.photoSlot(r)
+	if err != nil {
+		return err
+	}
+	defer release()
 	b, err := readPhoto(r)
 	if err != nil {
 		return err
@@ -102,6 +129,11 @@ func (s *Server) putCover(w http.ResponseWriter, r *http.Request, a identity.Act
 	if _, err := s.App.Catalog.Get(r.Context(), a, id); err != nil {
 		return err
 	}
+	release, err := s.photoSlot(r)
+	if err != nil {
+		return err
+	}
+	defer release()
 	b, err := readPhoto(r)
 	if err != nil {
 		return err

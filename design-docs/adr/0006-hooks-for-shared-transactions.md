@@ -23,7 +23,7 @@ type CopyLeftHook  func(ctx context.Context, tx *sql.Tx, a identity.Actor, now t
 type CopyAddedHook func(ctx context.Context, tx *sql.Tx, a identity.Actor, now time.Time, itemID string) error
 ```
 
-`app` connects them once at start (`Catalog.CopyLeft = Lending.CopyLeft`, `Catalog.CopyAdded = Wish.CopyAdded`). The hook writes only its own module's tables. If it returns an error, the whole change is rolled back.
+`app` connects them once at start (`Catalog.CopyLeft = Lending.CopyLeft`, `Catalog.CopyAdded = Wish.CopyAdded`). Since 1.0.1 `identity` has one too: `Identity.OnUserRemoved = Shares.UserRemoved` ends the shared lists of a removed family member. The hook writes only its own module's tables. If it returns an error, the whole change is rolled back.
 
 ## Consequences
 

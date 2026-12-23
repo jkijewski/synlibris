@@ -28,6 +28,24 @@ func exifOrientation(b []byte) int {
 	return 1
 }
 
+// progressiveJPEG tells whether a JPEG is progressive (its frame starts with
+// SOF2); the decoder keeps all coefficients of such a picture in memory.
+func progressiveJPEG(b []byte) bool {
+	for i := 2; i+4 <= len(b) && b[i] == 0xFF; {
+		switch m := b[i+1]; {
+		case m == 0xFF: // fill byte
+			i++
+			continue
+		case m == 0xC2:
+			return true
+		case m == 0xC0 || m == 0xC1 || m == 0xDA:
+			return false
+		}
+		i += 2 + int(binary.BigEndian.Uint16(b[i+2:i+4]))
+	}
+	return true // unusual layout: assume the costlier kind
+}
+
 func tiffOrientation(t []byte) int {
 	if len(t) < 8 {
 		return 1

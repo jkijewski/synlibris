@@ -26,6 +26,7 @@ A library share MUST have an expiry chosen from 2 hours, the evening (until 23:5
 **Acceptance**
 - Given a share created at 20:00 with "the evening", then at 23:59:59 it works and at 00:00 it shows "This list is no longer available".
 - Given a wishlist share with 60 days, then it is created; given a library share with 60 days, then it is refused.
+- Given a family member's account is removed, then the lists they shared show "This list is no longer available" at once. Unpairing one phone does not end them; the owner can stop them in the web UI.
 
 ### SHARE-030 Presentation defaults with per-share options
 **Priority**: Must · **Milestone**: M4 · **Status**: Implemented · **Design**: [06](../design-docs/06-lending-borrowing-wishlist.md#sharing-a-list-with-friends-qr-link)
@@ -93,7 +94,7 @@ The QR link MUST be `https://<app address>:<share port>/s/<token>`, the same at 
 ### SHARE-100 Token and abuse protection
 **Priority**: Must · **Milestone**: M4 · **Status**: Implemented · **Design**: [15](../design-docs/15-security-and-privacy.md#shared-lists-qr-links-for-friends)
 
-Tokens MUST be 128 random bits (base64url), stored only as a hash. Wrong, expired and revoked tokens MUST get the same short page. Responses MUST carry `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer` and a strict CSP; requests are rate-limited per IP; only the open count and last-opened time are stored (no IPs).
+Tokens MUST be 128 random bits (base64url), stored only as a hash. Wrong, expired and revoked tokens, and those of a removed member, MUST get the same short page. Responses MUST carry `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer` and a strict CSP; requests are rate-limited per IP; only the open count and last-opened time are stored (no IPs).
 
 **Acceptance**
 - Given a wrong and an expired token, then both responses are identical.

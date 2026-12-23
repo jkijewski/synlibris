@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"mime"
 	"net"
 	"net/http"
 	"net/url"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/jkijewski/synlibris/backend/internal/app"
 	"github.com/jkijewski/synlibris/backend/internal/identity"
+	"github.com/jkijewski/synlibris/backend/internal/platform"
 	"github.com/jkijewski/synlibris/backend/internal/share"
 )
 
@@ -77,7 +79,27 @@ func (s *Server) secureCookie(r *http.Request) bool {
 	return true
 }
 
+// ownPageRequest refuses a sign-in started by another website (ACC-020): it
+// could not succeed unnoticed, but its wrong passwords would count towards the
+// lockout. A page of another origin can send application/json only after a
+// CORS preflight, which SynLibris never answers; browsers that send
+// Sec-Fetch-Site (HTTPS pages) also say so themselves.
+func ownPageRequest(r *http.Request) bool {
+	ct, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if err != nil || ct != "application/json" {
+		return false
+	}
+	switch r.Header.Get("Sec-Fetch-Site") {
+	case "", "same-origin", "none":
+		return true
+	}
+	return false
+}
+
 func (s *Server) login(w http.ResponseWriter, r *http.Request, _ identity.Actor) error {
+	if !ownPageRequest(r) {
+		return platform.Forbidden("Sign in on the SynLibris page itself.")
+	}
 	var in struct {
 		Name     string `json:"name"`
 		Password string `json:"password"`
@@ -85,7 +107,11 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request, _ identity.Actor)
 	if err := readJSON(r, &in); err != nil {
 		return err
 	}
-	sess, err := s.App.Identity.Login(r.Context(), in.Name, in.Password)
+	source := ""
+	if ip := clientIP(r); ip != nil {
+		source = ip.String()
+	}
+	sess, err := s.App.Identity.Login(r.Context(), in.Name, in.Password, source)
 	if err != nil {
 		return err
 	}

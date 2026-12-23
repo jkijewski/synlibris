@@ -171,6 +171,7 @@ func New(ctx context.Context, cfg Config, log *slog.Logger) (*App, error) {
 	a.Recheck = &recheck.Service{DB: db, Clock: clock, Catalog: a.Catalog, Lookup: a.Lookup, Jobs: a.Jobs, Log: log}
 	a.Jobs.Register(recheck.JobKind, jobs.Background, a.Recheck.Step)
 	a.Shares = &share.Service{DB: db, Clock: clock, Settings: a.Settings, Catalog: a.Catalog}
+	a.Identity.OnUserRemoved = a.Shares.UserRemoved
 	a.Lending = &lending.Service{DB: db, Clock: clock, Catalog: a.Catalog, Settings: a.Settings}
 	a.Import.Loans = a.Lending
 	a.Catalog.CopyLeft = a.Lending.CopyLeft

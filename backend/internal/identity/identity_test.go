@@ -3,6 +3,7 @@ package identity
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -39,7 +40,7 @@ func TestOwnerPasswordMinimum(t *testing.T) {
 	if len(us) != 1 || us[0].Role != RoleOwner {
 		t.Fatalf("users: %+v", us)
 	}
-	if _, err := s.Login(ctx, "ada", "12345678"); err != nil {
+	if _, err := s.Login(ctx, "ada", "12345678", "192.168.1.20"); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -50,15 +51,15 @@ func TestLockoutAfterFiveFailures(t *testing.T) {
 	ctx := context.Background()
 	s.SetOwner(ctx, "Ada", "correct horse")
 	for range 5 {
-		if _, err := s.Login(ctx, "Ada", "wrong"); !errors.Is(err, platform.ErrUnauthorized) {
+		if _, err := s.Login(ctx, "Ada", "wrong", "192.168.1.20"); !errors.Is(err, platform.ErrUnauthorized) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := s.Login(ctx, "Ada", "correct horse"); !errors.Is(err, platform.ErrLocked) {
+	if _, err := s.Login(ctx, "Ada", "correct horse", "192.168.1.20"); !errors.Is(err, platform.ErrLocked) {
 		t.Fatalf("not locked: %v", err)
 	}
 	c.t = c.t.Add(16 * time.Minute)
-	if _, err := s.Login(ctx, "Ada", "correct horse"); err != nil {
+	if _, err := s.Login(ctx, "Ada", "correct horse", "192.168.1.20"); err != nil {
 		t.Fatalf("still locked: %v", err)
 	}
 }
@@ -68,7 +69,7 @@ func TestResetEndsSessionsKeepsPhones(t *testing.T) {
 	s, _ := newSvc(t)
 	ctx := context.Background()
 	s.SetOwner(ctx, "Ada", "first password")
-	sess, _ := s.Login(ctx, "Ada", "first password")
+	sess, _ := s.Login(ctx, "Ada", "first password", "192.168.1.20")
 	us, _ := s.ListUsers(ctx)
 	code, _, _ := s.CreatePairingCode(ctx, us[0].ID)
 	p, err := s.Pair(ctx, code, "Pixel")
@@ -81,7 +82,7 @@ func TestResetEndsSessionsKeepsPhones(t *testing.T) {
 	if _, _, err := s.SessionActor(ctx, sess.Token); err == nil {
 		t.Error("session survived reset")
 	}
-	if _, err := s.Login(ctx, "Ada", "first password"); err == nil {
+	if _, err := s.Login(ctx, "Ada", "first password", "192.168.1.20"); err == nil {
 		t.Error("old password works")
 	}
 	if _, err := s.DeviceActor(ctx, p.Token); err != nil {
@@ -175,7 +176,7 @@ func TestParallelLoginsCannotSkipLockout(t *testing.T) { // ACC-020
 	wrong := 0
 	for range 20 {
 		wg.Go(func() {
-			_, err := s.Login(ctx, "Ada", "wrong password")
+			_, err := s.Login(ctx, "Ada", "wrong password", "192.168.1.20")
 			var pe *platform.Error
 			if errors.As(err, &pe) && pe.Code == "bad_login" {
 				mu.Lock()
@@ -187,5 +188,22 @@ func TestParallelLoginsCannotSkipLockout(t *testing.T) { // ACC-020
 	wg.Wait()
 	if wrong > MaxFailures {
 		t.Errorf("%d password checks ran, want at most %d before the lockout", wrong, MaxFailures)
+	}
+}
+
+// spec: ACC-020
+func TestLockoutAcrossDevices(t *testing.T) {
+	s, _ := newSvc(t)
+	ctx := context.Background()
+	if err := s.SetOwner(ctx, "Ada", "correct horse"); err != nil {
+		t.Fatal(err)
+	}
+	for i := range MaxAllFailures {
+		if _, err := s.Login(ctx, "Ada", "wrong", fmt.Sprintf("192.168.1.%d", i)); !errors.Is(err, platform.ErrUnauthorized) {
+			t.Fatalf("attempt %d: %v", i, err)
+		}
+	}
+	if _, err := s.Login(ctx, "Ada", "correct horse", "192.168.1.200"); !errors.Is(err, platform.ErrLocked) {
+		t.Errorf("many devices guessing: %v, want locked", err)
 	}
 }

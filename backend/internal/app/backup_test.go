@@ -55,7 +55,7 @@ func TestAPIKeysSurviveRestoreOnNewNAS(t *testing.T) {
 	if h := b.Health(ctx); h.Status == "ok" {
 		t.Errorf("health shows no warning for an unreadable key: %+v", h.Warnings)
 	}
-	if _, err := b.Identity.Login(ctx, "Ada", "first password"); err != nil {
+	if _, err := b.Identity.Login(ctx, "Ada", "first password", "192.168.1.20"); err != nil {
 		t.Fatal(err)
 	}
 	if s := keyState(t, b, "discogs"); s.KeyUnreadable || !s.KeySet {

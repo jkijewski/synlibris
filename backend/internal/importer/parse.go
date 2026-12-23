@@ -7,6 +7,7 @@ package importer
 import (
 	"bytes"
 	"encoding/csv"
+	"io"
 	"strings"
 	"unicode/utf8"
 
@@ -30,6 +31,13 @@ type Table struct {
 // MaxFileBytes is the upload limit (IMP-020).
 const MaxFileBytes = 50 << 20
 
+// MaxCells limits the cells of an import file, empty ones included (NFR-060):
+// a file of a few kilobytes can otherwise unpack to gigabytes in memory.
+// 2 million cells are about 55,000 copies in our own spreadsheet.
+const MaxCells = 2_000_000
+
+var errTooManyCells = platform.Invalid("too_many_cells", "The file is too large: it has more than 2 million cells. Split it into smaller files.")
+
 // ParseCSV reads CSV or TSV (comma, semicolon or tab, detected from the
 // header), with or without a BOM, in UTF-8 or Windows-1250.
 func ParseCSV(b []byte) (*Table, error) {
@@ -52,9 +60,19 @@ func ParseCSV(b []byte) (*Table, error) {
 	r.Comma = sep
 	r.FieldsPerRecord = -1
 	r.LazyQuotes = true
-	all, err := r.ReadAll()
-	if err != nil {
-		return nil, platform.Invalid("bad_csv", "The file could not be read as CSV: "+err.Error())
+	var all [][]string
+	for cells := 0; ; {
+		row, err := r.Read()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, platform.Invalid("bad_csv", "The file could not be read as CSV: "+err.Error())
+		}
+		if cells += len(row); cells > MaxCells {
+			return nil, errTooManyCells
+		}
+		all = append(all, row)
 	}
 	if len(all) == 0 {
 		return nil, platform.Invalid("empty", "The file is empty.")
@@ -77,6 +95,13 @@ func ParseCSV(b []byte) (*Table, error) {
 	}
 	if len(t.Rows) == 0 {
 		return nil, platform.Invalid("empty", "The file has a header but no rows.")
+	}
+	if format, _ := DetectMapping(t, ""); format == "synlibris" {
+		for _, row := range t.Rows { // EXP-040: guarded against spreadsheet formulas
+			for i := range row {
+				row[i] = platform.SheetTextBack(row[i])
+			}
+		}
 	}
 	return t, nil
 }

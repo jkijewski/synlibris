@@ -25,7 +25,8 @@ The install wizard MUST create exactly one owner account with a password chosen 
 The web UI MUST accept only the owner, with a password hashed with Argon2id, a session cookie (`HttpOnly`, `Secure`, `SameSite=Strict`) and CSRF protection.
 
 **Acceptance**
-- Given 5 wrong passwords within 15 minutes, then further attempts are refused for 15 minutes.
+- Given 5 wrong passwords within 15 minutes from one device (its network address), then further attempts from that device are refused for 15 minutes; other devices can still sign in, until 50 wrong passwords from all devices together lock sign-in for everyone.
+- Given a sign-in request started by a page of another website, then it is refused and does not count as a wrong password.
 - Given a member account, then no web login is possible for it (they have no password).
 
 ### ACC-030 Owner password reset by a DSM administrator
@@ -46,7 +47,7 @@ The owner MUST be able to create, rename and remove member accounts in the web U
 **Acceptance**
 - Given the owner creates a member without a name, then saving is refused.
 - Given a request to create a guest account, then it is refused.
-- Given an account is removed, then all its phones are unpaired at once (ACC-080).
+- Given an account is removed, then all its phones are unpaired at once (ACC-080) and its shared lists end (SHARE-020).
 
 **Notes**: guest accounts were withdrawn on 2026-12-15 ; see FAM-060 for what happened to existing ones.
 

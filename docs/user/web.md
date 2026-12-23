@@ -1,6 +1,6 @@
 # The web UI
 
-The owner manages SynLibris in the browser at `https://<your NAS>/synlibris/`, or from the SynLibris icon in the DSM main menu. It works only on the home network. Sign in with the owner name and password from the installation; after 5 wrong passwords in 15 minutes sign-in pauses for a while. If the browser warns about the certificate, see [below](#opening-the-web-ui-without-a-certificate-warning).
+The owner manages SynLibris in the browser at `https://<your NAS>/synlibris/`, or from the SynLibris icon in the DSM main menu. It works only on the home network. Sign in with the owner name and password from the installation; after 5 wrong passwords in 15 minutes sign-in pauses for a while on that device. If the browser warns about the certificate, see [below](#opening-the-web-ui-without-a-certificate-warning).
 
 ![The library in the web UI](../images/web-library.png)
 

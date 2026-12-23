@@ -26,7 +26,8 @@ const (
 // Policy values from the specs.
 const (
 	MinPasswordLen  = 8                // ACC-010 (specs 0.2)
-	MaxFailures     = 5                // ACC-020
+	MaxFailures     = 5                // ACC-020, per device
+	MaxAllFailures  = 50               // ACC-020, all devices together
 	FailureWindow   = 15 * time.Minute // ACC-020
 	SessionLifetime = 12 * time.Hour
 	PairingValidity = 10 * time.Minute // ACC-050
@@ -76,6 +77,10 @@ type Service struct {
 	// successful sign-in and after the password is set (EXP-110: the API-key
 	// encryption key is kept wrapped with it).
 	OnOwnerPassword func(ctx context.Context, password string)
+
+	// OnUserRemoved, if set, runs inside RemoveUser's transaction, so other
+	// modules can end what the person left open (their shared lists, SHARE-020).
+	OnUserRemoved func(ctx context.Context, tx *sql.Tx, now time.Time, userID string) error
 
 	// loginMu runs one password check at a time: parallel requests can
 	// neither slip past the failure count (ACC-020) nor run many Argon2id
@@ -156,15 +161,17 @@ type Session struct {
 }
 
 // Login checks the owner's name and password (ACC-020). Only the owner can log in.
-func (s *Service) Login(ctx context.Context, name, password string) (*Session, error) {
+// source is the address of the device: wrong passwords from one device do not
+// lock out the others, up to MaxAllFailures in total.
+func (s *Service) Login(ctx context.Context, name, password, source string) (*Session, error) {
 	s.loginMu.Lock()
 	defer s.loginMu.Unlock()
 	now := s.now()
-	var fails int
-	if err := s.DB.W.QueryRowContext(ctx, `SELECT COUNT(*) FROM identity_login_failure WHERE at > ?`, storage.Now(now.Add(-FailureWindow))).Scan(&fails); err != nil {
+	var fails, all int
+	if err := s.DB.W.QueryRowContext(ctx, `SELECT COALESCE(SUM(source=?),0), COUNT(*) FROM identity_login_failure WHERE at > ?`, source, storage.Now(now.Add(-FailureWindow))).Scan(&fails, &all); err != nil {
 		return nil, err
 	}
-	if fails >= MaxFailures {
+	if fails >= MaxFailures || all >= MaxAllFailures {
 		return nil, &platform.Error{Kind: platform.ErrLocked, Code: "locked", Message: "Too many wrong passwords. Try again in 15 minutes."}
 	}
 	var u User
@@ -176,7 +183,7 @@ func (s *Service) Login(ctx context.Context, name, password string) (*Session, e
 			return nil, err
 		}
 		// the lockout counts on this row: a failed write fails the login
-		if _, err := s.DB.W.ExecContext(ctx, `INSERT INTO identity_login_failure VALUES (?)`, storage.Now(now)); err != nil {
+		if _, err := s.DB.W.ExecContext(ctx, `INSERT INTO identity_login_failure (at, source) VALUES (?, ?)`, storage.Now(now), source); err != nil {
 			return nil, err
 		}
 		_, err = s.DB.W.ExecContext(ctx, `DELETE FROM identity_login_failure WHERE at < ?`, storage.Now(now.Add(-24*time.Hour)))
@@ -316,7 +323,8 @@ func dash(p *string) string {
 	return strings.TrimSpace(*p)
 }
 
-// RemoveUser removes a family member and unpairs all their phones (ACC-040).
+// RemoveUser removes a family member, unpairs all their phones and ends their
+// shared lists (ACC-040, SHARE-020).
 func (s *Service) RemoveUser(ctx context.Context, id string) error {
 	tx, err := s.DB.W.BeginTx(ctx, nil)
 	if err != nil {
@@ -330,13 +338,17 @@ func (s *Service) RemoveUser(ctx context.Context, id string) error {
 	if role == RoleOwner {
 		return platform.Forbidden("The owner cannot be removed.")
 	}
-	now := storage.Now(s.now())
+	at := s.now()
+	now := storage.Now(at)
 	_, err = tx.ExecContext(ctx, `UPDATE identity_user SET deleted_at=?, updated_at=? WHERE id=?`, now, now, id)
 	if err == nil {
 		_, err = tx.ExecContext(ctx, `DELETE FROM identity_device WHERE user_id=?`, id)
 	}
 	if err == nil {
 		_, err = tx.ExecContext(ctx, `DELETE FROM identity_pairing_code WHERE user_id=?`, id)
+	}
+	if err == nil && s.OnUserRemoved != nil {
+		err = s.OnUserRemoved(ctx, tx, at, id)
 	}
 	if err != nil {
 		return err

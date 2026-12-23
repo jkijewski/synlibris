@@ -2,7 +2,6 @@ package exchange
 
 import (
 	"archive/zip"
-	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -21,6 +20,20 @@ import (
 
 // MaxImportBytes limits an uploaded export (the zip or library.json).
 const MaxImportBytes = 200 << 20
+
+// Limits of an export once unpacked (NFR-060), so a crafted file cannot fill
+// the NAS's memory. An item takes about 2 KB of library.json, up to 60 values
+// and 10 objects (its copies, people, codes), a change about 500 bytes of
+// history.
+const (
+	maxLibraryJSON    = 64 << 20
+	maxLibraryValues  = 5_000_000
+	maxLibraryObjects = 1_000_000
+	maxHistoryJSON    = 100 << 20
+	maxHistoryLines   = 1_000_000
+)
+
+var errTooLarge = bad("The export is too large for SynLibris to read.")
 
 // Parsed is an export read from an upload.
 type Parsed struct {
@@ -56,17 +69,21 @@ func Parse(b []byte) (*Parsed, error) {
 			if name != "library.json" && name != "history.ndjson" {
 				continue
 			}
-			if f.UncompressedSize64 > 1<<30 {
-				return nil, bad("The export is too large.")
+			limit := int64(maxLibraryJSON)
+			if name == "history.ndjson" {
+				limit = maxHistoryJSON
 			}
 			rc, err := f.Open()
 			if err != nil {
 				return nil, bad("The zip could not be read: " + err.Error())
 			}
-			data, err := io.ReadAll(io.LimitReader(rc, 1<<30))
+			data, err := io.ReadAll(io.LimitReader(rc, limit+1))
 			rc.Close()
 			if err != nil {
 				return nil, bad("The zip could not be read: " + err.Error())
+			}
+			if int64(len(data)) > limit {
+				return nil, errTooLarge
 			}
 			if name == "library.json" {
 				libJSON = data
@@ -79,6 +96,13 @@ func Parse(b []byte) (*Parsed, error) {
 		}
 	} else {
 		libJSON = b
+	}
+	// every value needs one of these characters: a cheap upper bound before
+	// anything is built in memory
+	objects := bytes.Count(libJSON, []byte("{"))
+	values := objects + bytes.Count(libJSON, []byte(",")) + bytes.Count(libJSON, []byte("["))
+	if len(libJSON) > maxLibraryJSON || objects > maxLibraryObjects || values > maxLibraryValues {
+		return nil, errTooLarge
 	}
 	dec := json.NewDecoder(bytes.NewReader(libJSON))
 	dec.UseNumber()
@@ -100,11 +124,9 @@ func Parse(b []byte) (*Parsed, error) {
 	}
 	p.lib.count()
 	if hist != nil {
-		sc := bufio.NewScanner(bytes.NewReader(hist))
-		sc.Buffer(make([]byte, 64<<10), 16<<20)
 		first := true
-		for sc.Scan() {
-			line := bytes.TrimSpace(sc.Bytes())
+		for line := range bytes.Lines(hist) {
+			line = bytes.TrimSpace(line)
 			if len(line) == 0 {
 				continue
 			}
@@ -117,10 +139,10 @@ func Parse(b []byte) (*Parsed, error) {
 					continue // the header line
 				}
 			}
-			p.history = append(p.history, append([]byte(nil), line...))
-		}
-		if err := sc.Err(); err != nil {
-			return nil, bad("history.ndjson could not be read: " + err.Error())
+			if len(p.history) == maxHistoryLines {
+				return nil, errTooLarge
+			}
+			p.history = append(p.history, line)
 		}
 	}
 	p.lib.Contents.Changes = len(p.history)

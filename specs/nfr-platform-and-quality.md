@@ -40,11 +40,13 @@ One owner switch SHOULD stop all outbound connections; library, search, lending 
 ### NFR-060 Input and upload safety
 **Priority**: Must · **Milestone**: M1 · **Status**: Implemented · **Design**: [15](../design-docs/15-security-and-privacy.md#recommendations-for-the-backend-dsm)
 
-The NAS MUST validate requests against the OpenAPI schemas, use only parameterised SQL and escaped FTS5 tokens, limit photos to 15 MB and imports to 50 MB, decode images with pixel limits, strip EXIF (including GPS) from stored photos, reject `../` paths and oversized totals in archives, and parse XML without external entities.
+The NAS MUST validate requests against the OpenAPI schemas, use only parameterised SQL and escaped FTS5 tokens, limit photos to 15 MB and imports to 50 MB, decode images with pixel and memory limits (50 megapixels, 210 MB, one picture at a time), strip EXIF (including GPS) from stored photos, reject `../` paths and oversized totals in archives, and parse XML without external entities.
 
 **Acceptance**
 - Given a photo with GPS EXIF, then the stored file has no EXIF location.
 - Given a zip entry `../../etc/x`, then the import is refused.
+- Given a small import file that unpacks to more than 2 million cells or 100 MB of worksheet, or an export whose `library.json` unpacks to more than 64 MB, then it is refused before it fills the memory.
+- Given more than 4 photo requests at once, then the next one waits up to 15 seconds and is then answered "busy" (429).
 
 ### NFR-070 Secrets and logs
 **Priority**: Must · **Milestone**: M1 · **Status**: Implemented · **Design**: [12](../design-docs/12-c4-l3-components.md)

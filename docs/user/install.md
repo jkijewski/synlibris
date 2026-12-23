@@ -46,7 +46,7 @@ If you change the certificate later (for example to Let's Encrypt), press **Read
 3. Press **Pair a phone** next to a person. A QR code appears; it works once, for 10 minutes.
 4. Open the app on that person's phone and scan the code. Done: the phone knows both addresses and the certificate.
 
-Every person can pair several phones. **Unpair** in the same list, or in the app under More → Settings, removes a phone at once.
+Every person can pair several phones. **Unpair** in the same list, or in the app under More → Settings, removes a phone at once. Lists shared from it stay open until they expire or you press **Stop sharing**; removing the family member ends all their shared lists.
 
 ## 4. Optional: shared lists for friends
 

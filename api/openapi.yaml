@@ -65,7 +65,7 @@ paths:
       operationId: login
       security: []
       x-listeners: [web]
-      description: Owner sign-in (ACC-020). Five failures in 15 minutes lock sign-in for 15 minutes.
+      description: Owner sign-in (ACC-020). Five failures in 15 minutes lock sign-in for 15 minutes on that device; 50 on all devices together lock it everywhere. A request from another website's page, or not sent as application/json, gets 403.
       requestBody:
         required: true
         content:
@@ -88,6 +88,7 @@ paths:
                   user: { $ref: "#/components/schemas/User" }
                   csrf_token: { type: string }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/Error" }
   /api/v1/auth/logout:
     post:
@@ -312,6 +313,7 @@ paths:
       responses:
         "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
         "413": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
   /api/v1/items/{id}/refresh:
     parameters: [{ $ref: "#/components/parameters/ID" }]
     post:
@@ -515,6 +517,7 @@ paths:
         "200": { description: The improved cover, content: { image/jpeg: { schema: { type: string, format: binary } } } }
         "204": { description: No cover shape found and nothing visible to correct; use the original }
         "400": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
 
   /api/v1/lookup:
     get:
@@ -675,6 +678,7 @@ paths:
                       total_ms: { type: integer }
                       steps: { type: array, items: { type: object } }
                       lines: { type: array, items: { type: string } }
+        "429": { $ref: "#/components/responses/Error" }
 
   /api/v1/imports:
     get:

@@ -340,7 +340,7 @@ func (s *Service) Create(ctx context.Context, a identity.Actor, in CreateInput) 
 // List returns the valid shares: the person's own, or all for the owner (SHARE-040).
 func (s *Service) List(ctx context.Context, a identity.Actor) ([]Info, error) {
 	q := `SELECT l.id, l.kind, l.options, COALESCE(u.name,''), l.created_by, l.created_at, l.expires_at, l.open_count, COALESCE(l.last_opened_at,'')
-		FROM share_link l LEFT JOIN identity_user u ON u.id=l.created_by
+		FROM share_link l JOIN identity_user u ON u.id=l.created_by AND u.deleted_at IS NULL
 		WHERE l.revoked_at IS NULL AND l.expires_at > ?`
 	args := []any{ts(s.Clock.Now())}
 	if !a.IsOwner() {
@@ -413,16 +413,24 @@ type Link struct {
 	ExpiresAt string
 }
 
+// UserRemoved ends every share a removed family member made, in the
+// transaction that removes them (ACC-040, SHARE-020).
+func (s *Service) UserRemoved(ctx context.Context, tx *sql.Tx, now time.Time, userID string) error {
+	_, err := tx.ExecContext(ctx, `UPDATE share_link SET revoked_at=? WHERE created_by=? AND revoked_at IS NULL`, ts(now), userID)
+	return err
+}
+
 // Resolve finds a valid share by token; ok is false for a wrong, expired or
-// revoked token alike (SHARE-100).
+// revoked token, and for one whose creator was removed, alike (SHARE-100).
 func (s *Service) Resolve(ctx context.Context, token string) (Link, bool) {
 	var l Link
 	if !ValidTokenShape(token) {
 		return l, false
 	}
 	var opts string
-	err := s.DB.R.QueryRowContext(ctx, `SELECT id, kind, options, created_by, expires_at FROM share_link
-		WHERE token_hash=? AND revoked_at IS NULL AND expires_at > ?`, hashToken(token), ts(s.Clock.Now())).Scan(&l.ID, &l.Kind, &opts, &l.CreatedBy, &l.ExpiresAt)
+	err := s.DB.R.QueryRowContext(ctx, `SELECT l.id, l.kind, l.options, l.created_by, l.expires_at FROM share_link l
+		JOIN identity_user u ON u.id=l.created_by AND u.deleted_at IS NULL
+		WHERE l.token_hash=? AND l.revoked_at IS NULL AND l.expires_at > ?`, hashToken(token), ts(s.Clock.Now())).Scan(&l.ID, &l.Kind, &opts, &l.CreatedBy, &l.ExpiresAt)
 	if err != nil {
 		return l, false
 	}
@@ -437,7 +445,8 @@ func (s *Service) AnyValid(ctx context.Context) bool {
 		return false
 	}
 	var n int
-	err := s.DB.R.QueryRowContext(ctx, `SELECT COUNT(*) FROM share_link WHERE revoked_at IS NULL AND expires_at > ?`, ts(s.Clock.Now())).Scan(&n)
+	err := s.DB.R.QueryRowContext(ctx, `SELECT COUNT(*) FROM share_link l JOIN identity_user u ON u.id=l.created_by AND u.deleted_at IS NULL
+		WHERE l.revoked_at IS NULL AND l.expires_at > ?`, ts(s.Clock.Now())).Scan(&n)
 	return err == nil && n > 0
 }
 
