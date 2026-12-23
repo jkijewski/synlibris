@@ -54,7 +54,7 @@
 
 {#if error}<div class="alert alert-danger" role="alert">{error}</div>{/if}
 {#if page}
-  {@const f = page.friend}
+  {const f = $derived(page.friend)}
   <p><a href="#/loans">← {t('nav_loans')}</a></p>
   <h1 class="h3">{f.name}</h1>
   {#if msg}<p class="text-success" role="status">{msg}</p>{/if}

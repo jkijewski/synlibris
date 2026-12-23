@@ -155,8 +155,8 @@
   </div>
   <div class="col-6 col-md-3 col-lg-auto">
     <div class="btn-group w-100" role="group" aria-label="View">
-      <button type="button" class="btn" class:btn-primary={view === 'table'} class:btn-outline-primary={view !== 'table'} aria-pressed={view === 'table'} onclick={() => setView('table')}>{t('view_table')}</button>
-      <button type="button" class="btn" class:btn-primary={view === 'grid'} class:btn-outline-primary={view !== 'grid'} aria-pressed={view === 'grid'} onclick={() => setView('grid')}>{t('view_grid')}</button>
+      <button type="button" class={['btn', { 'btn-primary': view === 'table', 'btn-outline-primary': view !== 'table' }]} aria-pressed={view === 'table'} onclick={() => setView('table')}>{t('view_table')}</button>
+      <button type="button" class={['btn', { 'btn-primary': view === 'grid', 'btn-outline-primary': view !== 'grid' }]} aria-pressed={view === 'grid'} onclick={() => setView('grid')}>{t('view_grid')}</button>
     </div>
   </div>
 </form>

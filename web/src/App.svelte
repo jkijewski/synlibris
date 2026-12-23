@@ -104,12 +104,12 @@
       <button class="navbar-toggler" type="button" aria-controls="mainnav" aria-expanded={menuOpen} aria-label="Menu" onclick={() => (menuOpen = !menuOpen)}>
         <span class="navbar-toggler-icon"></span>
       </button>
-      <div class="collapse navbar-collapse" class:show={menuOpen} id="mainnav">
+      <div class={['collapse navbar-collapse', { show: menuOpen }]} id="mainnav">
         <nav aria-label="Main" class="me-auto">
           <ul class="navbar-nav">
             {#each nav as [path, key]}
               <li class="nav-item">
-                <a class="nav-link" class:active={route.path.startsWith(path)} href={'#' + path} aria-current={route.path.startsWith(path) ? 'page' : undefined} onclick={() => (menuOpen = false)}>{t(key)}{#if path === '/loans' && overdue}<span class="badge text-bg-danger ms-1">{overdue}<span class="visually-hidden"> {t('ln_overdue')}</span></span>{/if}</a>
+                <a class={['nav-link', { active: route.path.startsWith(path) }]} href={'#' + path} aria-current={route.path.startsWith(path) ? 'page' : undefined} onclick={() => (menuOpen = false)}>{t(key)}{#if path === '/loans' && overdue}<span class="badge text-bg-danger ms-1">{overdue}<span class="visually-hidden"> {t('ln_overdue')}</span></span>{/if}</a>
               </li>
             {/each}
           </ul>

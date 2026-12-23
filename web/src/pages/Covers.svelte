@@ -74,7 +74,7 @@
     <section class="card card-body mb-4" aria-labelledby="cov-run-h">
       <h2 id="cov-run-h" class="h5">{t('cov_run')} · {t('cov_state_' + run.state)}</h2>
       <div class="progress mb-2" role="progressbar" aria-label={t('cov_progress')} aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100">
-        <div class="progress-bar" class:progress-bar-striped={run.state === 'running'} class:progress-bar-animated={run.state === 'running'} style={'width:' + pct + '%'}></div>
+        <div class={['progress-bar', { 'progress-bar-striped': run.state === 'running', 'progress-bar-animated': run.state === 'running' }]} style={'width:' + pct + '%'}></div>
       </div>
       <p class="mb-1" aria-live="polite">
         {run.checked} {t('cov_of')} {run.total} {t('cov_checked')}, {run.found} {t('cov_found')}

@@ -285,11 +285,11 @@
         <fieldset class="coverchoice mt-2">
           <legend class="small fw-semibold">{t('cover_choose')}</legend>
           <div class="d-flex gap-2">
-            <label class="choice" class:picked={useStraight}>
+            <label class={['choice', { picked: useStraight }]}>
               <img src={coverChoice.straightUrl} alt={t('cover_straight')} />
               <span><input class="form-check-input me-1" type="radio" name="coverpick" checked={useStraight} onchange={() => (useStraight = true)} />{t('cover_straight')}</span>
             </label>
-            <label class="choice" class:picked={!useStraight}>
+            <label class={['choice', { picked: !useStraight }]}>
               <img src={coverChoice.origUrl} alt={t('cover_as_taken')} />
               <span><input class="form-check-input me-1" type="radio" name="coverpick" checked={!useStraight} onchange={() => (useStraight = false)} />{t('cover_as_taken')}</span>
             </label>
@@ -326,8 +326,8 @@
         <h1 class="h3">{item.title}{#if item.subtitle}<small class="text-body-secondary fw-normal"> {item.subtitle}</small>{/if}</h1>
         <p class="lead">{people(item)}</p>
         <ul class="nav nav-tabs mb-3" role="tablist">
-          <li class="nav-item" role="presentation"><button class="nav-link" class:active={tab === 'overview'} id="tab_overview" role="tab" aria-selected={tab === 'overview'} aria-controls="pane_overview" onclick={() => showTab('overview')}>{t('overview')}</button></li>
-          <li class="nav-item" role="presentation"><button class="nav-link" class:active={tab === 'details'} id="tab_details" role="tab" aria-selected={tab === 'details'} aria-controls="pane_details" onclick={() => showTab('details')}>{t('details')}</button></li>
+          <li class="nav-item" role="presentation"><button class={['nav-link', { active: tab === 'overview' }]} id="tab_overview" role="tab" aria-selected={tab === 'overview'} aria-controls="pane_overview" onclick={() => showTab('overview')}>{t('overview')}</button></li>
+          <li class="nav-item" role="presentation"><button class={['nav-link', { active: tab === 'details' }]} id="tab_details" role="tab" aria-selected={tab === 'details'} aria-controls="pane_details" onclick={() => showTab('details')}>{t('details')}</button></li>
         </ul>
         {#if tab === 'details'}
         <div id="pane_details" role="tabpanel" aria-labelledby="tab_details">
@@ -407,7 +407,7 @@
               <button class="btn btn-link heart text-decoration-none" role="radio" aria-checked={(item.my_marks?.rating || 0) === n} aria-label={n + ' / 5'} onclick={() => setMarks({ rating: item?.my_marks?.rating === n ? 0 : n })}>{(item.my_marks?.rating || 0) >= n ? '♥' : '♡'}</button>
             {/each}
           </span>
-          <button class="btn" class:btn-primary={!!item.my_marks?.favourite} class:btn-outline-primary={!item.my_marks?.favourite} aria-pressed={!!item.my_marks?.favourite} onclick={() => setMarks({ favourite: !item?.my_marks?.favourite })}>{item.my_marks?.favourite ? '★' : '☆'} {t('favourite')}</button>
+          <button class={['btn', { 'btn-primary': !!item.my_marks?.favourite, 'btn-outline-primary': !item.my_marks?.favourite }]} aria-pressed={!!item.my_marks?.favourite} onclick={() => setMarks({ favourite: !item?.my_marks?.favourite })}>{item.my_marks?.favourite ? '★' : '☆'} {t('favourite')}</button>
         </div>
 
         <div class="d-flex flex-wrap gap-2 mb-3">

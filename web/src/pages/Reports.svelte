@@ -96,7 +96,7 @@
       <h2 class="h6 text-body-secondary mt-2 mb-1">{t(g)}</h2>
       <div class="list-group mb-2">
         {#each names as n}
-          <button type="button" class="list-group-item list-group-item-action" class:active={n === name} aria-current={n === name ? 'page' : undefined} onclick={() => pick(n)}>{t('rp_' + n)}</button>
+          <button type="button" class={['list-group-item list-group-item-action', { active: n === name }]} aria-current={n === name ? 'page' : undefined} onclick={() => pick(n)}>{t('rp_' + n)}</button>
         {/each}
       </div>
     {/each}
@@ -160,7 +160,7 @@
             <thead>
               <tr>
                 {#each rep.columns as c, ci}
-                  {#if !(name === 'year' && ci === 1)}<th scope="col" class:text-end={c.kind === 'count' || c.kind === 'money'}>{c.label}</th>{/if}
+                  {#if !(name === 'year' && ci === 1)}<th scope="col" class={{ 'text-end': c.kind === 'count' || c.kind === 'money' }}>{c.label}</th>{/if}
                 {/each}
               </tr>
             </thead>
@@ -180,7 +180,7 @@
 </div>
 
 {#snippet line(/** @type {Json} */ row, /** @type {number} */ i, /** @type {boolean} */ child)}
-  <tr class:table-light={child} class:fw-semibold={!href(row)}>
+  <tr class={{ 'table-light': child, 'fw-semibold': !href(row) }}>
     {#each rep?.columns || [] as c, ci}
       {#if name === 'year' && ci === 1}
         <!-- the year sits in the first column of its decade's line -->
@@ -189,12 +189,12 @@
           {#if row.children}
             <button type="button" class="btn btn-sm btn-link p-0 me-1 no-print" aria-expanded={open.has(i)} aria-label={(open.has(i) ? t('rp_hide_years') : t('rp_show_years')) + ' ' + row.cells[0]} onclick={() => toggle(i)}>{open.has(i) ? '▾' : '▸'}</button>
           {/if}
-          {#if href(row)}<a class:ps-4={child} href={href(row)}>{child ? row.cells[1] : show(c, row.cells[0])}</a>{:else}{show(c, row.cells[0])}{/if}
+          {#if href(row)}<a class={{ 'ps-4': child }} href={href(row)}>{child ? row.cells[1] : show(c, row.cells[0])}</a>{:else}{show(c, row.cells[0])}{/if}
         </td>
       {:else if c.key === 'friend' && row.friend}
         <td class="text-nowrap"><a href={'#/friend/' + row.friend}>{row.cells[ci]}</a></td>
       {:else}
-        <td class:text-end={c.kind === 'count' || c.kind === 'money'} class:text-nowrap={c.kind === 'date' || c.kind === 'money'} class:text-danger={c.key === 'overdue' && row.cells[ci]}>{show(c, row.cells[ci])}</td>
+        <td class={{ 'text-end': c.kind === 'count' || c.kind === 'money', 'text-nowrap': c.kind === 'date' || c.kind === 'money', 'text-danger': c.key === 'overdue' && row.cells[ci] }}>{show(c, row.cells[ci])}</td>
       {/if}
     {/each}
   </tr>

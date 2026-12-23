@@ -75,7 +75,7 @@
 <ul class="nav nav-tabs mb-3" role="tablist">
   {#each ['open', 'closed'] as k}
     <li class="nav-item" role="presentation">
-      <button class="nav-link" class:active={tab === k} role="tab" aria-selected={tab === k} onclick={() => show(k)}>{t(k === 'open' ? 'wish_open' : 'wish_closed')}</button>
+      <button class={['nav-link', { active: tab === k }]} role="tab" aria-selected={tab === k} onclick={() => show(k)}>{t(k === 'open' ? 'wish_open' : 'wish_closed')}</button>
     </li>
   {/each}
 </ul>

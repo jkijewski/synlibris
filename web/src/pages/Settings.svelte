@@ -203,7 +203,7 @@
 <ul class="nav nav-tabs mb-3" role="tablist">
   {#each tabs as k}
     <li class="nav-item" role="presentation">
-      <button class="nav-link" class:active={tab === k} role="tab" aria-selected={tab === k} onclick={() => { tab = k; msg = ''; if (k === 'debug') loadDebugPhotos(); if (k === 'backups') loadBackups() }}>{t('set_' + k)}</button>
+      <button class={['nav-link', { active: tab === k }]} role="tab" aria-selected={tab === k} onclick={() => { tab = k; msg = ''; if (k === 'debug') loadDebugPhotos(); if (k === 'backups') loadBackups() }}>{t('set_' + k)}</button>
     </li>
   {/each}
 </ul>
@@ -293,7 +293,7 @@
           <button type="button" class="btn btn-outline-primary" onclick={detect} disabled={busy === 'detect'}>{#if busy === 'detect'}<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>{/if}{t('detect')}</button>
         </div>
         {#if remoteCheck}
-          <div class="alert mt-2 py-2" class:alert-success={remoteCheck === 'same'} class:alert-danger={remoteCheck === 'different'} class:alert-warning={remoteCheck === 'unreachable'} role="status">{t('remote_' + remoteCheck)}</div>
+          <div class={['alert mt-2 py-2', { 'alert-success': remoteCheck === 'same', 'alert-danger': remoteCheck === 'different', 'alert-warning': remoteCheck === 'unreachable' }]} role="status">{t('remote_' + remoteCheck)}</div>
         {/if}
       </div>
       <div class="col-12">

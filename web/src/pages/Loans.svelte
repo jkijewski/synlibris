@@ -51,7 +51,7 @@
 <ul class="nav nav-tabs mb-3" role="tablist">
   {#each ['out', 'in', 'history', 'friends'] as k}
     <li class="nav-item" role="presentation">
-      <button class="nav-link" class:active={tab === k} role="tab" aria-selected={tab === k} onclick={() => show(k)}>{t(k === 'out' ? 'ln_lent_out' : k === 'in' ? 'ln_borrowed' : k === 'history' ? 'ln_history' : 'ln_friends')}</button>
+      <button class={['nav-link', { active: tab === k }]} role="tab" aria-selected={tab === k} onclick={() => show(k)}>{t(k === 'out' ? 'ln_lent_out' : k === 'in' ? 'ln_borrowed' : k === 'history' ? 'ln_history' : 'ln_friends')}</button>
     </li>
   {/each}
 </ul>
