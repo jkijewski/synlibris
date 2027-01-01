@@ -4,6 +4,20 @@ All notable changes to SynLibris. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [1.0.2] - 2027-01-01
+
+Security and privacy release. No known vulnerability in a library led to it; both fixes come from a review of SynLibris's own code.
+
+### Security
+
+- When a catalogue could not be reached, the error sent to the family's phones could contain the owner's API key for it (Google Books, TMDB or fanart.tv). Error messages no longer contain web addresses, and messages saved earlier that held a key are cleared.
+- Deleting a friend now also removes their name from the change history. Names of friends deleted earlier are removed with this update.
+
+### Changed
+
+- The database gets a small update when the package starts; the previous version of SynLibris cannot open it afterwards. The usual copy is made first.
+- Android app: barcode library zxing-cpp updated to 3.2.3. Web UI build tools and Svelte updated to their current versions.
+
 ## [1.0.1] - 2026-12-23
 
 Security release. No known vulnerability in a library led to it; all fixes come from a review of SynLibris's own code.
