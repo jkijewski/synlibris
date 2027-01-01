@@ -6,6 +6,7 @@ import (
 	"net/mail"
 	"strings"
 
+	"github.com/jkijewski/synlibris/backend/internal/audit"
 	"github.com/jkijewski/synlibris/backend/internal/identity"
 	"github.com/jkijewski/synlibris/backend/internal/platform"
 	"github.com/jkijewski/synlibris/backend/internal/storage"
@@ -260,7 +261,39 @@ func (s *Service) DeleteFriend(ctx context.Context, a identity.Actor, id string)
 	if err := record(ctx, tx, now, a, "friend", id, "", "delete", nil, nil); err != nil {
 		return err
 	}
+	if err := audit.ForgetNameTx(ctx, tx, "friend", id); err != nil {
+		return err
+	}
 	return tx.Commit()
+}
+
+// ForgetDeletedTx takes the names of deleted friends out of the history
+// (LEND-020): after an undone import, and after loading an export made before
+// 1.0.2, whose history still has them.
+func (s *Service) ForgetDeletedTx(ctx context.Context, tx *sql.Tx) error {
+	rows, err := tx.QueryContext(ctx, `SELECT id FROM lend_friend WHERE deleted_at IS NOT NULL`)
+	if err != nil {
+		return err
+	}
+	var ids []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		ids = append(ids, id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if err := audit.ForgetNameTx(ctx, tx, "friend", id); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // FriendPage is what a friend has from us, what we have from them, and the

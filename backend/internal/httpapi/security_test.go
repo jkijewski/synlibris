@@ -3,10 +3,15 @@ package httpapi
 import (
 	"bytes"
 	"context"
+	"encoding/json"
+	"errors"
 	"image"
 	"image/png"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/jkijewski/synlibris/backend/internal/identity"
 	"github.com/jkijewski/synlibris/backend/internal/share"
@@ -122,5 +127,62 @@ func TestBusyWithPhotos(t *testing.T) {
 	}
 	if len(e.srv.photoSlots) != 0 {
 		t.Error("places not given back")
+	}
+}
+
+type brokenNetwork struct{}
+
+func (brokenNetwork) RoundTrip(*http.Request) (*http.Response, error) {
+	return nil, errors.New("connection reset by peer")
+}
+
+// spec: LKP-090, NFR-070
+func TestFailedLookupDoesNotShowTheAPIKey(t *testing.T) {
+	e := newEnv(t)
+	tok := e.pairPhone("member", "Ola")
+	const secret = "SECRETKEY1234567890"
+	for _, s := range []string{"tmdb", "googlebooks", "fanarttv"} {
+		if err := e.srv.App.Lookup.SetCredential(context.Background(), s, secret); err != nil {
+			t.Fatal(s, err)
+		}
+	}
+	e.srv.App.Fetcher.Client = &http.Client{Transport: brokenNetwork{}}
+	e.srv.App.Fetcher.Interval = time.Nanosecond
+	for _, p := range []string{"/api/v1/lookup/search?title=Alien&media=film", "/api/v1/lookup/search?title=Solaris", "/api/v1/lookup?code=9788308049051"} {
+		rec := httptest.NewRecorder()
+		r := httptest.NewRequest("GET", p, nil)
+		r.Header.Set("Authorization", "Bearer "+tok)
+		e.appH.ServeHTTP(rec, r)
+		if b := rec.Body.String(); rec.Code != 200 || !strings.Contains(b, "connection reset by peer") || strings.Contains(b, secret) {
+			t.Errorf("%s: %d %s", p, rec.Code, b)
+		}
+	}
+	msg, _ := e.srv.App.Lookup.Test(context.Background(), "tmdb")
+	if !strings.Contains(msg, "Could not reach") || strings.Contains(msg, "key=") {
+		t.Errorf("connection test: %q", msg)
+	}
+	if strings.Contains(e.logs.String(), secret) {
+		t.Error("the key is in the log")
+	}
+}
+
+// spec: LEND-020
+func TestDeletedFriendLeavesTheHistory(t *testing.T) {
+	e := newEnv(t)
+	h := map[string]string{"Authorization": "Bearer " + e.pairPhone("member", "Ola")}
+	var f struct {
+		ID string `json:"id"`
+	}
+	_ = json.Unmarshal(e.do(e.appH, "POST", "/api/v1/friends", `{"name":"Zbigniew"}`, h).Body.Bytes(), &f)
+	e.do(e.appH, "PATCH", "/api/v1/friends/"+f.ID, `{"name":"Zbigniew N."}`, h)
+	feed := func() string { return e.do(e.appH, "GET", "/api/v1/activity", "", h).Body.String() }
+	if !strings.Contains(feed(), "Zbigniew") {
+		t.Fatal("the history should name a friend who is on the list")
+	}
+	if rec := e.do(e.appH, "DELETE", "/api/v1/friends/"+f.ID, "", h); rec.Code != 204 {
+		t.Fatal(rec.Code, rec.Body)
+	}
+	if b := feed(); strings.Contains(b, "Zbigniew") || !strings.Contains(b, f.ID) {
+		t.Errorf("after deletion: %s", b)
 	}
 }

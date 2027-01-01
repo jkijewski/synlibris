@@ -94,5 +94,8 @@ func (s *Service) UndoImportTx(ctx context.Context, tx *sql.Tx, a identity.Actor
 	ts := storage.Now(now)
 	_, err = tx.ExecContext(ctx, `UPDATE lend_friend SET name=NULL, name_folded=NULL, phone=NULL, email=NULL, note=NULL, channel='', deleted_at=?, updated_at=?
 		WHERE import_batch=? AND deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM lend_loan l WHERE l.friend_id=lend_friend.id)`, ts, ts, batch)
-	return err
+	if err != nil {
+		return err
+	}
+	return s.ForgetDeletedTx(ctx, tx)
 }

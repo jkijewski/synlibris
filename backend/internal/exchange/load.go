@@ -233,6 +233,9 @@ func (s *Service) Import(ctx context.Context, a identity.Actor, b []byte, dryRun
 			return nil, loadErr("history", err)
 		}
 	}
+	if err := s.Lending.ForgetDeletedTx(ctx, tx); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}

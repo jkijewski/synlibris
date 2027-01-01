@@ -22,7 +22,7 @@ The NAS MUST keep one friends list for the whole family (decided 2026-12-15): na
 ### LEND-020 Friend page and deletion
 **Priority**: Must · **Milestone**: M4 · **Status**: Implemented · **Design**: [06](../design-docs/06-lending-borrowing-wishlist.md#friends-contacts)
 
-A friend's page MUST show what they have from us, what we have from them, and their history. Deleting a friend MUST keep loan history with the name replaced by "deleted contact"; a friend with an open loan cannot be deleted until it is closed. Contact details MUST NOT be stored on the phone or opened in other apps.
+A friend's page MUST show what they have from us, what we have from them, and their history. Deleting a friend MUST keep loan history with the name replaced by "deleted contact", and MUST take the name out of the change history as well (the activity list and its export); a friend with an open loan cannot be deleted until it is closed. Contact details MUST NOT be stored on the phone or opened in other apps.
 
 ### Loans
 

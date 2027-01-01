@@ -150,6 +150,14 @@ func LoadTx(ctx context.Context, tx *sql.Tx, r storage.Row, user func(string) st
 	return storage.Insert(ctx, tx, "INSERT INTO audit_change", changeColumns, r)
 }
 
+// ForgetNameTx removes the name from every change of one record, for a person
+// whose details must not outlive their deletion (LEND-020). The changes stay.
+func ForgetNameTx(ctx context.Context, tx *sql.Tx, entity, entityID string) error {
+	_, err := tx.ExecContext(ctx, `UPDATE audit_change SET old_json=json_remove(old_json, '$.name'), new_json=json_remove(new_json, '$.name')
+		WHERE entity=? AND entity_id=?`, entity, entityID)
+	return err
+}
+
 // ClearTx deletes the whole history.
 func ClearTx(ctx context.Context, tx *sql.Tx) error {
 	_, err := tx.ExecContext(ctx, `DELETE FROM audit_change`)
