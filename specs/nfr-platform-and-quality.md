@@ -51,7 +51,7 @@ The NAS MUST validate requests against the OpenAPI schemas, use only parameteris
 ### NFR-070 Secrets and logs
 **Priority**: Must · **Milestone**: M1 · **Status**: Implemented · **Design**: [12](../design-docs/12-c4-l3-components.md)
 
-Keys and tokens MUST be encrypted at rest with a key readable only by the package user; logs (structured JSON, rotated, in `/var/log/packages/`) MUST NOT contain keys, tokens, passwords, contact details or emails.
+Keys and tokens MUST be encrypted at rest with a key readable only by the package user; logs (structured JSON, rotated, in `/var/log/packages/`) MUST NOT contain keys, tokens, passwords, contact details or emails. Error messages shown in the apps or the web UI, or saved in the database, MUST NOT contain them either; the web address of a failed request is left out, because it can hold a key.
 
 **Acceptance**
 - Given a test run that saves a Discogs token and a friend's email, then neither appears in the log file.

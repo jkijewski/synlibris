@@ -475,7 +475,7 @@ func Download(ctx context.Context, c *http.Client, url string) ([]byte, error) {
 	}
 	resp, err := c.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, platform.WithoutURL(err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {

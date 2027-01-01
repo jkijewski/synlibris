@@ -254,14 +254,15 @@ func (f *HTTPFetcher) do(ctx context.Context, source, method, rawURL string, hea
 	}
 	req, err := http.NewRequestWithContext(ctx, method, rawURL, rd)
 	if err != nil {
-		return 0, nil, nil, err
+		return 0, nil, nil, platform.WithoutURL(err)
 	}
 	for k, v := range header {
 		req.Header.Set(k, v)
 	}
 	resp, err := f.Client.Do(req)
 	if err != nil {
-		return 0, nil, nil, err
+		// the address can hold an API key, and this error is shown (LKP-090)
+		return 0, nil, nil, platform.WithoutURL(err)
 	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
