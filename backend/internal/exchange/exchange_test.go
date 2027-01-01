@@ -16,6 +16,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jkijewski/synlibris/backend/internal/app"
 	"github.com/jkijewski/synlibris/backend/internal/catalog"
@@ -25,6 +26,10 @@ import (
 	"github.com/jkijewski/synlibris/backend/internal/platform"
 	"github.com/jkijewski/synlibris/backend/internal/wish"
 )
+
+// dueDay is the return date of the test loan: always ahead, because the
+// server refuses a date in the past.
+var dueDay = time.Now().AddDate(0, 2, 0).Format("2006-01-02")
 
 type fixture struct {
 	a      *app.App
@@ -87,7 +92,7 @@ func setup(t *testing.T) *fixture {
 		t.Fatal(err)
 	}
 	fname, phone := "Ola Nowak", "+48 600 000 000"
-	if _, err := a.Lending.Create(ctx, f.member, lending.NewInput{Direction: "out", ItemID: f.book, Friend: &lending.FriendInput{Name: &fname, Phone: &phone}, Due: "2026-12-31"}); err != nil {
+	if _, err := a.Lending.Create(ctx, f.member, lending.NewInput{Direction: "out", ItemID: f.book, Friend: &lending.FriendInput{Name: &fname, Phone: &phone}, Due: dueDay}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := a.Wish.Add(ctx, f.member, wish.Input{Item: catalog.ItemInput{MediaType: "book", Title: "Faraon",
@@ -363,7 +368,7 @@ func TestTableFormats(t *testing.T) {
 		r = 2
 	}
 	for k, v := range map[string]string{"Title": "Lalka", "Authors / artists / directors": "Bolesław Prus", "Other people": "Jan Kowalski (illustrator)",
-		"ISBN-13": "9788306012345", "Status": "lent out", "Lent to / borrowed from": "Ola Nowak", "Due": "2026-12-31", "Purchase price": "39.9",
+		"ISBN-13": "9788306012345", "Status": "lent out", "Lent to / borrowed from": "Ola Nowak", "Due": dueDay, "Purchase price": "39.9",
 		"Media type": "Book", "Copy notes": "signed by the author"} {
 		if got := col(rows, r, k); got != v {
 			t.Errorf("csv %s = %q, want %q", k, got, v)

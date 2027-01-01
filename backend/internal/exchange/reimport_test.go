@@ -115,7 +115,7 @@ func TestEveryExportFormatImportsBack(t *testing.T) {
 					t.Errorf("other people = %+v", book.Contributors)
 				}
 				loans, _ := b.Lending.List(ctx, me, lendingQuery())
-				if len(loans) != 1 || loans[0].FriendName != "Ola Nowak" || loans[0].DueOn != "2026-12-31" {
+				if len(loans) != 1 || loans[0].FriendName != "Ola Nowak" || loans[0].DueOn != dueDay {
 					t.Errorf("loans = %+v", loans)
 				}
 				// Undo takes the loan and the friend it added away too
